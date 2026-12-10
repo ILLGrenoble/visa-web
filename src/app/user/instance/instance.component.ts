@@ -728,8 +728,11 @@ export class InstanceComponent implements OnInit, OnDestroy {
             .on('vdi:user_connected', ({user}) => {
                 this.notifierService.notify('success', `${user.fullName} has connected to the instance`);
             })
-            .on('vdi:user_disconnected', ({user}) => {
-                this.notifierService.notify('success', `${user.fullName} has disconnected from the instance`);
+            .on('vdi:user_disconnected', (data) => {
+                if (data) {
+                    const {user} = data;
+                    this.notifierService.notify('success', `${user.fullName} has disconnected from the instance`);
+                }
             })
             .on('vdi:owner_away', () => {
                 this.ownerNotConnected = true;
@@ -761,22 +764,22 @@ export class InstanceComponent implements OnInit, OnDestroy {
             .on('vdi:access_pending', () => {
                 this.accessPending = true;
             })
-            .on('vdi:access_request', ({sessionId, user, requesterConnectionId}) => {
-                const dialogId = 'access-request-dialog-' + requesterConnectionId;
+            .on('vdi:access_request', ({connectionId, user, requesterClientId}) => {
+                const dialogId = 'access-request-dialog-' + requesterClientId;
                 this.createAccessRequestDialog(dialogId, user.fullName, (response: string) => {
-                    this.eventsGateway.emit('vdi:access_reply', {sessionId, requesterConnectionId, response});
+                    this.eventsGateway.emit('vdi:access_reply', {connectionId, requesterClientId, response});
                 });
             })
-            .on('vdi:access_reply', ({requesterConnectionId}) => {
+            .on('vdi:access_reply', ({requesterClientId}) => {
                 // Check for open access request dialog and close it
-                const dialogId = 'access-request-dialog-' + requesterConnectionId;
+                const dialogId = 'access-request-dialog-' + requesterClientId;
                 const dialog = this.dialog.getDialogById(dialogId);
                 if (dialog) {
                     dialog.close();
                 }
             })
-            .on('vdi:access_cancel', ({userFullName, requesterConnectionId}) => {
-                const dialogId = 'access-request-dialog-' + requesterConnectionId;
+            .on('vdi:access_cancel', ({userFullName, requesterClientId}) => {
+                const dialogId = 'access-request-dialog-' + requesterClientId;
                 const dialog = this.dialog.getDialogById(dialogId);
                 if (dialog) {
                     dialog.close();

@@ -1,5 +1,5 @@
 import {webSocket, WebSocketSubject} from 'rxjs/webSocket';
-import {Inject, Injectable} from "@angular/core";
+import {Inject, Injectable, Provider} from "@angular/core";
 import {AccountService} from "./account.service";
 import * as uuid from 'uuid';
 import {environment} from "../../../environments/environment";
