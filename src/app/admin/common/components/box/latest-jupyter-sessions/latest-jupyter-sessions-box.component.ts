@@ -7,14 +7,14 @@ import {Observable, Subject} from 'rxjs';
 import {delay, switchMap, takeUntil, tap} from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { ClrTooltipModule } from '@clr/angular';
-import { TimeDurationPipe } from '@shared';
+import {TimeConversionPipe, TimeDurationPipe} from '@shared';
 import { RouterLink } from '@angular/router';
 
 
 @Component({
     selector: 'visa-admin-latest-instance-jupyter-sessions-box',
     templateUrl: './latest-jupyter-sessions-box.component.html',
-    imports: [CommonModule, ClrTooltipModule, TimeDurationPipe, RouterLink],
+    imports: [CommonModule, ClrTooltipModule, TimeDurationPipe, RouterLink, TimeConversionPipe],
 })
 export class LatestJupyterSessionsBoxComponent implements OnInit, OnDestroy {
     private _refresh$: Subject<void>;

@@ -11,7 +11,7 @@ import { ComputeHeaderComponent, HeaderComponent } from '../../common';
 import {
     InstanceThumbnailComponent,
     StatsPanelComponent,
-    TabsModule,
+    TabsModule, TimeConversionPipe,
     TimeDurationPipe,
 } from '@shared';
 import {
@@ -35,7 +35,7 @@ import { FormsModule } from '@angular/forms';
     styleUrls: ['./sessions.component.scss'],
     templateUrl: './sessions.component.html',
     encapsulation: ViewEncapsulation.None,
-    imports: [CommonModule, HeaderComponent, FormsModule, ClrDatagridModule, ClrIcon, ClrSpinnerModule, ClrTooltipModule, InstanceThumbnailComponent, RouterLink, DatePipe, TimeDurationPipe, ComputeHeaderComponent, TabsModule, StatsPanelComponent],
+    imports: [CommonModule, HeaderComponent, FormsModule, ClrDatagridModule, ClrIcon, ClrSpinnerModule, ClrTooltipModule, InstanceThumbnailComponent, RouterLink, DatePipe, TimeDurationPipe, ComputeHeaderComponent, TabsModule, StatsPanelComponent, TimeConversionPipe],
 })
 export class SessionsComponent implements OnInit, OnDestroy {
 

@@ -4,16 +4,16 @@ import {Apollo} from 'apollo-angular';
 import {InstanceDesktopSession} from '../../../../graphql';
 import gql from 'graphql-tag';
 import {Observable, Subject} from 'rxjs';
-import {delay, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {switchMap, takeUntil, tap} from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TimeDurationPipe } from '@shared';
+import {TimeConversionPipe, TimeDurationPipe} from '@shared';
 import { ClrTooltipModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-latest-instance-sessions-box',
     templateUrl: './latest-sessions-box.component.html',
-    imports: [CommonModule, RouterLink, TimeDurationPipe, ClrTooltipModule],
+    imports: [CommonModule, RouterLink, TimeDurationPipe, ClrTooltipModule, TimeConversionPipe],
 })
 export class LatestSessionsBoxComponent implements OnInit, OnDestroy {
     private _refresh$: Subject<void>;

@@ -29,7 +29,7 @@
                             <clr-dg-cell>{{instanceDesktopSession.user.affiliation ? instanceDesktopSession.user.affiliation.name : 'No affiliation'}}</clr-dg-cell>
                             <clr-dg-cell>{{instanceDesktopSession.role}}</clr-dg-cell>
                             <clr-dg-cell>{{instanceDesktopSession.protocol}}</clr-dg-cell>
-                            <clr-dg-cell>{{instanceDesktopSession.duration | timeDuration: 's'}}</clr-dg-cell>
+                            <clr-dg-cell>{{instanceDesktopSession.duration | timeConversion}}</clr-dg-cell>
                             <clr-dg-cell>
                                 {{instanceDesktopSession.lastInteractionAt | timeDuration: 'date'}}
                                 <clr-icon size="20" *ngIf="isInteractiveSession(instanceDesktopSession)" shape="mouse"
