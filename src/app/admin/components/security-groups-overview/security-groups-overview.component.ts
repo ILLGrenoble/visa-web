@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, signal, ViewEncapsulation} from '@angular/core';
+import {Component, model, OnDestroy, OnInit, signal, ViewEncapsulation} from '@angular/core';
 import {Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
 import {map, takeUntil} from 'rxjs/operators';
@@ -22,22 +22,13 @@ import { FormsModule } from '@angular/forms';
 export class SecurityGroupsOverviewComponent implements OnInit, OnDestroy {
 
     readonly multiCloudEnabled = signal<boolean>(false);
+    readonly selectedCloudClient = model<CloudClient>(null);
 
     private _cloudClients: CloudClient[];
     private _refreshSecurityGroupLimits$: Subject<void> = new Subject();
     private _destroy$: Subject<boolean> = new Subject<boolean>();
-    private _selectedCloudClient: CloudClient;
 
     constructor(private readonly _apollo: Apollo) {
-    }
-
-
-    get selectedCloudClient(): CloudClient {
-        return this._selectedCloudClient;
-    }
-
-    set selectedCloudClient(value: CloudClient) {
-        this._selectedCloudClient = value;
     }
 
     get refreshSecurityGroupLimits$(): Subject<void> {
@@ -66,7 +57,7 @@ export class SecurityGroupsOverviewComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe(({cloudClients}) => {
             this._cloudClients = cloudClients;
-            this._selectedCloudClient = this._cloudClients[0];
+            this.selectedCloudClient.set(this._cloudClients[0]);
             this.multiCloudEnabled.set(cloudClients.length > 1);
         });
     }

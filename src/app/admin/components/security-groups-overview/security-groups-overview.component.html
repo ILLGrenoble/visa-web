@@ -14,12 +14,12 @@
         <div class="clr-row">
             <div class="clr-col-4">
                 <div class="filters-box">
-                    <visa-admin-security-groups [cloudClient]="selectedCloudClient" [multiCloudEnabled]="multiCloudEnabled()" (onRefresh)="handleSecurityGroupRefresh()"></visa-admin-security-groups>
+                    <visa-admin-security-groups [cloudClient]="selectedCloudClient()" [multiCloudEnabled]="multiCloudEnabled()" (onRefresh)="handleSecurityGroupRefresh()"></visa-admin-security-groups>
                 </div>
             </div>
             <div class="clr-col-8">
                 <div class="filters-box">
-                    <visa-admin-security-group-filters [cloudClient]="selectedCloudClient" [multiCloudEnabled]="multiCloudEnabled()" [refresh]="refreshSecurityGroupLimits$" ></visa-admin-security-group-filters>
+                    <visa-admin-security-group-filters [cloudClient]="selectedCloudClient()" [multiCloudEnabled]="multiCloudEnabled()" [refresh]="refreshSecurityGroupLimits$" ></visa-admin-security-group-filters>
                 </div>
             </div>
         </div>
