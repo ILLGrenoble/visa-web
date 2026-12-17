@@ -97,7 +97,6 @@ export class SessionsComponent implements OnInit, OnDestroy {
             .pipe(
                 takeUntil(this._destroy$),
                 tap(() => this.loading.set(true)),
-                delay(1000),
                 switchMap(() => this.fetch()),
             )
             .subscribe(({data, error}) => {
