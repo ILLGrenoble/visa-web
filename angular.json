@@ -24,6 +24,10 @@
                 "build": {
                     "builder": "@angular/build:application",
                     "options": {
+                        "outputPath": {
+                            "base": "dist",
+                            "browser": ""
+                        },
                         "browser": "src/main.ts",
                         "tsConfig": "tsconfig.json",
                         "inlineStyleLanguage": "scss",
@@ -35,6 +39,15 @@
                             "node_modules/@clr/ui/clr-ui.min.css",
                             "node_modules/@openng/ngx-toastr/toastr.css",
                             "src/assets/stylesheets/application.scss"
+                        ],
+                        "allowedCommonJsDependencies": [
+                            "front-matter",
+                            "jsrsasign",
+                            "highcharts",
+                            "moment",
+                            "moment-duration-format",
+                            "blueimp-md5",
+                            "file-saver"
                         ]
                     },
                     "configurations": {
