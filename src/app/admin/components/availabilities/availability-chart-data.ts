@@ -1,6 +1,7 @@
-import {BookingRequest, Flavour, FlavourAvailability} from "../../../core/graphql";
-import {BehaviorSubject} from "rxjs";
-import * as moment from "moment/moment";
+import {BookingRequest, Flavour, FlavourAvailability} from "../../graphql";
+import { BehaviorSubject, Subject } from 'rxjs';
+import moment from "moment/moment";
+import Highcharts from 'highcharts';
 
 const colours = [
     '#e83f0b',
@@ -33,109 +34,14 @@ const hexToRgba = (hex, alpha = 1) => {
 
 export class AvailabilityChartData {
 
-    private _options: any = {
-        chart: {
-            type: 'area',
-            zoomType: this._axisData$ ? 'x' : null,
-            panning: true,
-            panKey: 'shift',
-            events: {
-                selection: (event) => {
-                    if (event.xAxis) {
-                        const min = event.xAxis[0].min;
-                        const max = event.xAxis[0].max;
-                        this._axisData$.next({ min, max });
-                    }
-                    return true; // allow zooming
-                },
-
-            },
-        },
-        title: {
-            text: '',
-        },
-        xAxis: {
-            type: 'datetime',
-            dateTimeLabelFormats: {
-                day: '%e %b %Y',
-                week: '%e %b %Y',
-                month: '%b %Y',
-                year: '%Y'
-            },
-            tickPixelInterval: 200,
-            labels: {
-                style: {
-                    fontSize: 12,
-                    color: '#606060'
-                }
-            },
-            lineColor: '#a0a0a0',
-            tickColor: '#a0a0a0',
-            events: {
-                setExtremes: (event) => {
-                    if (event.trigger === 'pan') {
-                        const {min, max} = event;
-                        this._axisData$.next({ min, max });
-                    }
-                }
-            },
-            plotBands: [],
-            plotLines: [],
-        },
-        yAxis: {
-            title: '',
-            labels: {
-                style: {
-                    fontSize: 12,
-                    color: '#606060'
-                }
-            },
-            lineColor: '#a0a0a0',
-            tickColor: '#a0a0a0',
-            plotLines: [],
-        },
-        tooltip: {
-            shared: true,
-            formatter: function () {
-                const totalData = this.points[0];
-                const availableData = this.points[1];
-                const usedData = this.points[2];
-                const details = `<span style="color:${availableData.color}">\u25CF</span> Available instances: <b>${availableData.y}</b> / ${totalData.y}<br><span style="color:${usedData.color}">\u25CF</span> Active/allocated instances: <b>${usedData.y}</b>`;
-                // const date = new Date(availableData.x).toLocaleDateString('en-UK');
-                const date = moment(new Date(availableData.x)).format('DD/MM/YYYY HH:mm')
-                return `<span style="font-size: 0.7em;">${date}</span><br/><span style="font-size: 0.8em;">${totalData.series.name}</span><br/>${details}`;
-            },
-        },
-        plotOptions: {
-            series: {
-                step: true,
-                color: '#00a65a',
-                fillColor: '#edfbf1',
-                marker: {
-                    enabled: false,
-                }
-            },
-        },
-        legend: {
-            enabled: true,
-            floating: true,
-            align: 'right',
-            verticalAlign: 'top',
-            itemStyle: {
-                fontSize: '14px'
-            }
-        },
-        credits: {
-            enabled: false,
-        },
-        series: [],
-    }
-
+    private _options: Highcharts.Options;
     get options(): any {
         return this._options;
     }
 
-    constructor(flavour: Flavour, availabilities: FlavourAvailability[], private _axisData$: BehaviorSubject<{min: number, max: number}>, bookings: BookingRequest[], showUncertaintyRegion: boolean) {
+    constructor(flavour: Flavour, availabilities: FlavourAvailability[], private _axisData$: Subject<{min: number, max: number}>, bookings: BookingRequest[], showUncertaintyRegion: boolean) {
+        this.initOptions();
+
         const availableData = availabilities.map(availability => {
             return { x: Date.parse(availability.date), y: availability.availableUnits };
         });
@@ -164,6 +70,108 @@ export class AvailabilityChartData {
         ];
     }
 
+    private initOptions(): void {
+        this._options = {
+            chart: {
+                type: 'area',
+                zoomType: this._axisData$ ? 'x' : null,
+                panKey: 'shift',
+                panning: {
+                    enabled: true
+                },
+                animation: false,
+                events: {
+                    selection: (event) => {
+                        if (event.xAxis) {
+                            const min = event.xAxis[0].min;
+                            const max = event.xAxis[0].max;
+                            this._axisData$.next({ min, max });
+                        }
+                        return false; // allow zooming
+                    },
+
+                },
+            },
+            title: {
+                text: '',
+            },
+            xAxis: {
+                type: 'datetime',
+                dateTimeLabelFormats: {
+                    day: '%e %b %Y',
+                    week: '%e %b %Y',
+                    month: '%b %Y',
+                    year: '%Y'
+                },
+                tickPixelInterval: 200,
+                labels: {
+                    style: {
+                        fontSize: 12,
+                        color: '#606060'
+                    }
+                },
+                lineColor: '#a0a0a0',
+                tickColor: '#a0a0a0',
+                events: {
+                    setExtremes: (event) => {
+                        if (event.trigger === 'pan') {
+                            const {min, max} = event;
+                            this._axisData$.next({ min, max });
+                        }
+                    }
+                },
+                plotBands: [],
+                plotLines: [],
+            },
+            yAxis: {
+                title: {text: ''},
+                labels: {
+                    style: {
+                        fontSize: 12,
+                        color: '#606060'
+                    }
+                },
+                lineColor: '#a0a0a0',
+                tickColor: '#a0a0a0',
+                plotLines: [],
+            },
+            tooltip: {
+                shared: true,
+                formatter: function () {
+                    const totalData = this.points[0];
+                    const availableData = this.points[1];
+                    const usedData = this.points[2];
+                    const details = `<span style="color:${availableData.color}">\u25CF</span> Available instances: <b>${availableData.y}</b> / ${totalData.y}<br><span style="color:${usedData.color}">\u25CF</span> Active/allocated instances: <b>${usedData.y}</b>`;
+                    // const date = new Date(availableData.x).toLocaleDateString('en-UK');
+                    const date = moment(new Date(availableData.x)).format('DD/MM/YYYY HH:mm')
+                    return `<span style="font-size: 0.7em;">${date}</span><br/><span style="font-size: 0.8em;">${totalData.series.name}</span><br/>${details}`;
+                },
+            },
+            plotOptions: {
+                series: {
+                    step: 'left',
+                    color: '#00a65a',
+                    marker: {
+                        enabled: false,
+                    }
+                },
+            },
+            legend: {
+                enabled: true,
+                floating: true,
+                align: 'right',
+                verticalAlign: 'top',
+                itemStyle: {
+                    fontSize: '14px'
+                }
+            },
+            credits: {
+                enabled: false,
+            },
+            series: [],
+        }
+    }
+
     private addRegions(availabilities: FlavourAvailability[], bookings: BookingRequest[]): void {
 
         const unavailabilityPeriods: {startDate: string, endDate?: string}[] = [];
@@ -183,6 +191,7 @@ export class AvailabilityChartData {
 
         if (unavailabilityPeriods.length > 0) {
             for (const period of unavailabilityPeriods) {
+                // @ts-ignore
                 this._options.xAxis.plotBands.push({
                     color: 'rgba(0, 0, 0, 0.04)',
                     from: Date.parse(period.startDate),
@@ -196,8 +205,10 @@ export class AvailabilityChartData {
                         },
                         align: 'left',
                         x: 8,
+                        inside: false,
                     },
                 });
+                // @ts-ignore
                 this._options.xAxis.plotLines.push({
                     dashStyle: 'dash',
                     color: '#aaa',
@@ -205,6 +216,7 @@ export class AvailabilityChartData {
                     value: Date.parse(period.startDate),
                     zIndex: index,
                 })
+                // @ts-ignore
                 this._options.xAxis.plotLines.push({
                     dashStyle: 'dash',
                     color: '#aaa',
@@ -220,6 +232,7 @@ export class AvailabilityChartData {
 
             for (const [i, booking] of bookings.entries()) {
                 const color = colours[i];
+                // @ts-ignore
                 this._options.xAxis.plotBands.push({
                     color: hexToRgba(color, 0.2),
                     from: Date.parse(booking.startDate),
@@ -232,8 +245,11 @@ export class AvailabilityChartData {
                             fontSize: 12,
                             color: color
                         },
+                        inside: false,
+                        allowOverlap: true,
                     }
                 });
+                // @ts-ignore
                 this._options.xAxis.plotLines.push({
                     dashStyle: 'solid',
                     color: hexToRgba(color, 1.0),
@@ -241,6 +257,7 @@ export class AvailabilityChartData {
                     value: Date.parse(booking.startDate),
                     zIndex: index,
                 })
+                // @ts-ignore
                 this._options.xAxis.plotLines.push({
                     dashStyle: 'solid',
                     color: hexToRgba(color, 1.0),

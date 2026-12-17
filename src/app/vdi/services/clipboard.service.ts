@@ -1,6 +1,5 @@
-import {ReplaySubject, Subject} from "rxjs";
+import {ReplaySubject} from "rxjs";
 import {VirtualDesktopManager} from "./virtual-desktop-manager.service";
-import {takeUntil} from "rxjs/operators";
 
 export class ClipboardService {
 

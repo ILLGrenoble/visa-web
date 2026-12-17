@@ -1,84 +1,57 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
-import {NotifierService} from 'angular-notifier';
+import {Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Apollo} from 'apollo-angular';
-import {ApolloQueryResult} from '@apollo/client';
-import {User} from 'app/core/graphql/types';
+import { User } from '../../../../graphql';
 import gql from 'graphql-tag';
 import {Observable, Subject} from 'rxjs';
 import {delay, switchMap, takeUntil, tap} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { ClrTooltipModule } from '@clr/angular';
+import { TimeDurationPipe } from '@shared';
+import { RouterLink } from '@angular/router';
 
 @Component({
     selector: 'visa-admin-latest-active-users-box',
     templateUrl: './latest-active-users-box.component.html',
+    imports: [CommonModule, ClrTooltipModule, TimeDurationPipe, RouterLink],
 })
 export class LatestActiveUsersBoxComponent implements OnInit, OnDestroy {
 
     private _refresh$: Subject<void>;
-
-    private _data: User[];
-
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _loading = true;
-
-    public get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    public set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
-    }
-
-    get refresh$(): Subject<void> {
-        return this._refresh$;
-    }
+    readonly data = signal<User[]>([]);
+    readonly loading = signal<boolean>(true);
 
     @Input('refresh')
     set refresh$(value: Subject<void>) {
         this._refresh$ = value;
     }
 
-    public get data(): User[] {
-        return this._data;
-    }
-
-    public set data(value: User[]) {
-        this._data = value;
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    set loading(value: boolean) {
-        this._loading = value;
-    }
-
-    constructor(private apollo: Apollo, private notifierService: NotifierService) {
+    constructor(private apollo: Apollo, private toastrService: ToastrService) {
     }
 
     public ngOnInit(): void {
-        this.refresh$
-            .pipe(takeUntil(this.destroy$),
-                tap(() => this.loading = true),
-                delay(1000),
+        this._refresh$
+            .pipe(takeUntil(this._destroy$),
+                tap(() => this.loading.set(true)),
                 switchMap(() => this.fetch()),
             )
-            .subscribe(({data, loading, errors}) => {
-                if (errors) {
-                    this.notifierService.notify('error', `There was an error fetching the latest active users`);
+            .subscribe(({data, error}) => {
+                if (error) {
+                    this.toastrService.error(`There was an error fetching the latest active users`);
                 }
-                this.data = data.recentActiveUsers.data;
-                this.loading = loading;
+                this.data.set(data.recentActiveUsers.data);
+                this.loading.set(false);
             });
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
-    private fetch(): Observable<ApolloQueryResult<any>> {
+    private fetch(): Observable<Apollo.QueryResult<any>> {
         return this.apollo.query<any>({
             query: gql`
                 {

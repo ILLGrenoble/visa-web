@@ -1,14 +1,18 @@
 import {Component, Inject, OnInit} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import {AccountService, Instance, Protocol} from '@core';
 import {InstanceForm} from '@shared';
 import {filter} from 'rxjs/operators';
-import {AbstractControl} from "@angular/forms";
+import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
+import { ClarityIcons, ClrFormsModule, warningStandardIcon } from '@clr/angular';
+import { CommonModule } from '@angular/common';
+import { NgSelectModule } from '@ng-select/ng-select';
 
 @Component({
     selector: 'visa-instance-list-details-dialog',
     templateUrl: 'details.component.html',
-    styleUrls: ['./details.component.scss']
+    styleUrls: ['./details.component.scss'],
+    imports: [CommonModule, MatDialogModule, ReactiveFormsModule, ClrFormsModule, NgSelectModule],
 })
 export class DetailsDialog implements OnInit {
 
@@ -82,6 +86,8 @@ export class DetailsDialog implements OnInit {
             width: instance.screenWidth,
             height: instance.screenHeight,
         };
+
+        ClarityIcons.addIcons(warningStandardIcon)
         this._keyboardLayout = instance.keyboardLayout;
         this.unrestrictedAccess = instance.unrestrictedAccess;
 

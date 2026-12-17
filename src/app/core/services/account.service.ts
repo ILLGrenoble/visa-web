@@ -20,7 +20,9 @@ import {WebXWebSocketTunnel} from '@illgrenoble/webx-client';
 import {Response} from "./visa-response";
 import {InstancesFilterState, toParams} from "./models/instances-filter-state.model";
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class AccountService {
     constructor(private http: HttpClient,
                 private objectMapper: ObjectMapperService) {

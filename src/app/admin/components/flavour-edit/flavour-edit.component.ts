@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewEncapsulation} from '@angular/core';
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal, ViewEncapsulation} from '@angular/core';
 import {
     CloudFlavour,
     Flavour,
@@ -6,23 +6,44 @@ import {
     FlavourInput,
     CloudClient,
     Role, CloudDeviceAllocation
-} from '../../../core/graphql';
-import {FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
+} from '../../graphql';
+import {
+    FormArray,
+    FormBuilder,
+    FormGroup,
+    FormsModule,
+    ReactiveFormsModule,
+    Validators,
+} from '@angular/forms';
 import {Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {map, takeUntil} from 'rxjs/operators';
 import { durationValidator } from './duration.validator';
-import {formatDuration, parseDurationString} from "../../common";
-import {NotifierService} from "angular-notifier";
+import { CloudDeviceAllocationPipe, formatDuration, parseDurationString } from '../../common';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import {
+    ClarityIcons,
+    ClrComboboxModule,
+    ClrInputModule,
+    ClrModalModule,
+    ClrSelectModule,
+    plusIcon,
+    trashIcon,
+} from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-flavour-edit',
     templateUrl: './flavour-edit.component.html',
     styleUrls: ['./flavour-edit.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, ClrModalModule, ClrInputModule, ClrSelectModule, ClrComboboxModule, CloudDeviceAllocationPipe],
 })
 export class FlavourEditComponent implements OnInit, OnDestroy {
+
+    readonly flavourInstruments = signal<Instrument[]>(null);
+    readonly flavourRoles = signal<Role[]>(null);
 
     private _form: FormGroup;
     private _cloudClients: CloudClient[];
@@ -124,14 +145,13 @@ export class FlavourEditComponent implements OnInit, OnDestroy {
 
     constructor(private readonly _apollo: Apollo,
                 private readonly _formBuilder: FormBuilder,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
+        ClarityIcons.addIcons(plusIcon, trashIcon);
 
         this._form = this._formBuilder.group({
             name: [null, Validators.required],
             cloudClient: [null, Validators.required],
             cloudFlavour: [null, Validators.required],
-            instruments: [null],
-            roles: [null],
             roleLifetimes: this._formBuilder.array([]),
         });
     }
@@ -224,6 +244,8 @@ export class FlavourEditComponent implements OnInit, OnDestroy {
             cloudClient: this._cloudClients[0],
             cloudFlavour: null,
         });
+        this.flavourInstruments.set(null);
+        this.flavourRoles.set(null);
 
         this.roleLifetimes.clear();
     }
@@ -279,8 +301,8 @@ export class FlavourEditComponent implements OnInit, OnDestroy {
 
             const selectedInstruments = this._instruments.filter(instrument => (flavourInstrumentIds.includes(instrument.id)));
             const selectedRoles = this._roles.filter(role => (flavourRoleIds.includes(role.id)));
-            this.form.controls.instruments.reset(selectedInstruments);
-            this.form.controls.roles.reset(selectedRoles);
+            this.flavourInstruments.set(selectedInstruments);
+            this.flavourRoles.set(selectedRoles);
         });
     }
 
@@ -333,7 +355,9 @@ export class FlavourEditComponent implements OnInit, OnDestroy {
     }
 
     public submit(): void {
-        const {name, cloudClient, cloudFlavour, instruments, roles, roleLifetimes} = this.form.value;
+        const {name, cloudClient, cloudFlavour, roleLifetimes} = this.form.value;
+        const instruments = this.flavourInstruments();
+        const roles = this.flavourRoles();
         const input = {
             name,
             cloudId: cloudClient.id,
@@ -365,12 +389,12 @@ export class FlavourEditComponent implements OnInit, OnDestroy {
                 takeUntil(this._destroy$)
             ).subscribe({
                 next: () => {
-                    this._notifierService.notify('success', 'Flavour saved');
+                    this._toastrService.success('Flavour saved');
                     this._showEditModal = false;
                     this._onSave$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         } else {
@@ -391,12 +415,12 @@ export class FlavourEditComponent implements OnInit, OnDestroy {
                 takeUntil(this._destroy$),
             ).subscribe({
                 next: () => {
-                    this._notifierService.notify('success', 'Flavour created');
+                    this._toastrService.success('Flavour created');
                     this._showEditModal = false;
                     this._onSave$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }

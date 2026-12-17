@@ -1,20 +1,41 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {BehaviorSubject, Subject} from 'rxjs';
 import {Apollo} from "apollo-angular";
 import gql from "graphql-tag";
 import {map, takeUntil} from 'rxjs/operators';
 import {Title} from "@angular/platform-browser";
+import { CommonModule } from '@angular/common';
+import {
+    ActivatedUsersCountComponent,
+    ActiveInstanceSessionCountStatComponent,
+    CloudClientDistributionBoxComponent,
+    CloudLimitBoxComponent,
+    FlavourCountStatComponent,
+    FlavourDistributionBoxComponent,
+    HeaderComponent,
+    ImageCountStatComponent,
+    ImageDistributionBoxComponent,
+    InstanceCountStatComponent,
+    InstanceSessionCountStatComponent,
+    InstanceStatesBoxComponent,
+    JupyterSessionCountStatComponent,
+    LatestActiveUsersBoxComponent,
+    LatestInstancesBoxComponent,
+    LatestJupyterSessionsBoxComponent,
+    LatestSessionsBoxComponent,
+} from '../../common';
 
 @Component({
     selector: 'visa-admin-dashboard',
     templateUrl: './dashboard.component.html',
+    imports: [CommonModule, HeaderComponent, InstanceCountStatComponent, InstanceSessionCountStatComponent, ActiveInstanceSessionCountStatComponent, JupyterSessionCountStatComponent, LatestSessionsBoxComponent, LatestJupyterSessionsBoxComponent, LatestInstancesBoxComponent, LatestActiveUsersBoxComponent, ImageDistributionBoxComponent, FlavourDistributionBoxComponent, CloudClientDistributionBoxComponent, ImageCountStatComponent, FlavourCountStatComponent, ActivatedUsersCountComponent, CloudLimitBoxComponent, InstanceStatesBoxComponent],
 })
 export class DashboardComponent implements OnInit, OnDestroy {
 
     private _refreshEvent$: Subject<void> = new BehaviorSubject<void>(null);
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _multiCloudEnabled = false;
+    readonly multiCloudEnabled = signal<boolean>(false);
 
     constructor(private readonly _apollo: Apollo,
                 private readonly _titleService: Title) {
@@ -24,16 +45,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
         return this._refreshEvent$;
     }
 
-    set refreshEvent$(value: Subject<void>) {
-        this._refreshEvent$ = value;
-    }
-
     public handleRefresh(): void {
         this._refreshEvent$.next();
-    }
-
-    get multiCloudEnabled(): boolean {
-        return this._multiCloudEnabled;
     }
 
     ngOnInit(): void {
@@ -54,7 +67,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ),
             takeUntil(this._destroy$)
         ).subscribe(({cloudClients}) => {
-            this._multiCloudEnabled = cloudClients.length > 1;
+            this.multiCloudEnabled.set(cloudClients.length > 1);
         });
     }
 

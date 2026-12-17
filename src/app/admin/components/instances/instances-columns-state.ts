@@ -4,5 +4,4 @@ export interface InstancesColumnsState {
     flavour: boolean;
     devices: boolean;
     cloudClient: boolean;
-    terminationDate: boolean;
 }

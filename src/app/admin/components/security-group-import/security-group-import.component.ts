@@ -1,23 +1,27 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {map, takeUntil} from 'rxjs/operators';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
-import {CloudClient, CloudSecurityGroup, SecurityGroup, SecurityGroupInput} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
+import {CloudClient, CloudSecurityGroup, SecurityGroup, SecurityGroupInput} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { ClrFormsModule, ClrModalModule } from '@clr/angular';
 
 
 @Component({
     selector: 'visa-admin-security-group-import',
-    templateUrl: './security-group-import.component.html'
+    templateUrl: './security-group-import.component.html',
+    imports: [CommonModule, ReactiveFormsModule, ClrModalModule, ClrFormsModule],
 })
 export class SecurityGroupImportComponent implements OnInit, OnDestroy {
+
+    readonly filteredSecurityGroups = signal<CloudSecurityGroup[]>(null);
 
     private _form: FormGroup;
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _securityGroups: Map<number, CloudSecurityGroup[]> = new Map();
-    private _filteredSecurityGroups: CloudSecurityGroup[];
     private _currentSecurityGroups: SecurityGroup[];
     private _cloudClient: CloudClient;
     private _multiCloudEnabled: boolean;
@@ -52,10 +56,6 @@ export class SecurityGroupImportComponent implements OnInit, OnDestroy {
         this._form = value;
     }
 
-    get filteredSecurityGroups(): CloudSecurityGroup[] {
-        return this._filteredSecurityGroups;
-    }
-
     get cloudClient(): CloudClient {
         return this._cloudClient;
     }
@@ -65,7 +65,7 @@ export class SecurityGroupImportComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
 
         this.form = new FormGroup({
             securityGroup: new FormControl()
@@ -125,17 +125,19 @@ export class SecurityGroupImportComponent implements OnInit, OnDestroy {
         const cloudId = this._cloudClient.id == null ? -1 : this._cloudClient.id;
         const allCloudSecurityGroups = this._securityGroups.get(cloudId);
 
+        let filteredSecurityGroups: CloudSecurityGroup[] = [];
         if (this._currentSecurityGroups) {
-            this._filteredSecurityGroups = allCloudSecurityGroups.filter(cloudSecurityGroup => {
+            filteredSecurityGroups = allCloudSecurityGroups.filter(cloudSecurityGroup => {
                 return this._currentSecurityGroups.find(securityGroup => securityGroup.name === cloudSecurityGroup.name) == null;
             });
-            this._filteredSecurityGroups.unshift(null);
+            filteredSecurityGroups.unshift(null);
 
         } else {
             // copy
-            this._filteredSecurityGroups = allCloudSecurityGroups.map(securityGroup => securityGroup);
-            this._filteredSecurityGroups.unshift(null);
+            filteredSecurityGroups = [...allCloudSecurityGroups];
+            filteredSecurityGroups.unshift(null);
         }
+        this.filteredSecurityGroups.set(filteredSecurityGroups);
     }
 
     submit(): void {
@@ -159,7 +161,7 @@ export class SecurityGroupImportComponent implements OnInit, OnDestroy {
             const existingSecurityGroups = securityGroups
                 .filter(aSecurityGroup => aSecurityGroup.cloudId === this._cloudClient.id);
             if (existingSecurityGroups > 0) {
-                this._notifierService.notify('warning', `This security group has already been imported`);
+                this._toastrService.warning(`This security group has already been imported`);
             } else {
                 this.importSecurityGroup(securityGroup);
             }
@@ -190,12 +192,12 @@ export class SecurityGroupImportComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe({
             next: () => {
-                this._notifierService.notify('success', 'Successfully imported security group from the cloud');
+                this._toastrService.success('Successfully imported security group from the cloud');
                 this._showEditModal = false;
                 this._onSave$.next();
             },
             error: (error) => {
-                this._notifierService.notify('error', error);
+                this._toastrService.error(error);
             }
         });
     }

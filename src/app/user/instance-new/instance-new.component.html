@@ -34,7 +34,7 @@
             <div *ngIf="errors">
                 <div *ngFor="let error of errors; let i = index"  class="error-box">
                     <div class="error-box-alert-icon">
-                        <clr-icon class="alert-icon" shape="exclamation-triangle" class="is-solid" style="width: 32px; height: 32px;"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-triangle" solid=true style="width: 32px; height: 32px;"></clr-icon>
                     </div>
                     <div class="error-box-message">
                         <p>{{error}}</p>
@@ -95,7 +95,9 @@
                                     You need to select at least one experiment in order to create you compute resource.
                                 </div>
                                 <div *ngIf="canBeExperimentFree" class="title-experiment-free">
-                                    Select the experiments you wish to associate with your compute resource.
+                                    <div class="experiments-title">
+                                        <h3>Select the experiments you wish to associate with your compute resource.</h3>
+                                    </div>
                                     <clr-toggle-container clrInline>
                                         <clr-toggle-wrapper>
                                             <input type="checkbox" clrToggle style="margin-top: 0" name="experimentFree"
@@ -119,7 +121,7 @@
                                     <clr-dg-column [style.width.px]="100"></clr-dg-column>
                                     <clr-dg-placeholder>No experiments selected
                                     </clr-dg-placeholder>
-                                    <clr-dg-row *ngFor="let experiment of experiments">
+                                    <clr-dg-row *ngFor="let experiment of experiments()">
                                         <clr-dg-cell>
                                             <a *ngIf="experiment.url || experiment.proposal.url" (click)="navigateToExperimentURL(experiment)">{{ experiment.proposal.identifier }}</a>
                                             <div *ngIf="!experiment.url && !experiment.proposal.url">{{ experiment.proposal.identifier }}</div>
@@ -217,7 +219,7 @@
                             </div>
                             <div>
                                 <visa-instance-image-select
-                                    [plans]="plans"
+                                    [plans]="plans()"
                                     (selected)="setSelectedImagePlans($event)"></visa-instance-image-select>
                             </div>
                             <div>

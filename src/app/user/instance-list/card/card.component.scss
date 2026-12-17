@@ -1,3 +1,5 @@
+@use "sass:color";
+
 .instance-card-dropdown {
     position: relative;
     display: inline-block;
@@ -399,7 +401,7 @@
 .instance-state-indicator {
     width: 16px;
     height: 16px;
-    border: 1px solid darken(#dfdfdf, 20);
+    border: 1px solid color.adjust(#dfdfdf, $lightness: -20%);
     margin-left: 4px;
     border-radius: 100%;
     background: #dfdfdf;
@@ -412,12 +414,12 @@
 
     &--danger {
         background: #f95a27;
-        border-color: darken(#f95a27, 20);
+        border-color: color.adjust(#f95a27, $lightness: -20%);
     }
 
     &--success {
         background: #5fba7d;
-        border-color: darken(#5fba7d, 20);
+        border-color: color.adjust(#5fba7d, $lightness: 20%);
     }
 }
 

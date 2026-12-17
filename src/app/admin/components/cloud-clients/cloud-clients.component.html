@@ -15,7 +15,7 @@
             <div class="alert-items">
                 <div class="alert-item static">
                     <div class="alert-icon-wrapper">
-                        <clr-icon class="alert-icon" shape="info-alert"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-circle"></clr-icon>
                     </div>
                     <span class="alert-text">
                     Are you sure you want to delete the cloud provider {{ cloudClientToDelete?.name}}?
@@ -27,7 +27,7 @@
 
     <div class="modal-footer">
         <button (click)="onDeleteModalClosed()" class="btn btn-outline">Cancel</button>
-        <button (click)="onConfirmDelete()" class="btn btn-warning-outline">Delete</button>
+        <button (click)="onConfirmDelete()" class="btn btn-danger-outline">Delete</button>
     </div>
 </clr-modal>
 
@@ -35,7 +35,7 @@
     <div class="admin-container--main">
         <h3>Cloud Providers</h3>
 
-        <clr-datagrid [clrDgLoading]="loading">
+        <clr-datagrid [clrDgLoading]="loading()">
             <clr-dg-column>Id</clr-dg-column>
             <clr-dg-column>Type</clr-dg-column>
             <clr-dg-column>Name</clr-dg-column>
@@ -56,11 +56,13 @@
                     <clr-button-group class="btn-sm">
                         <clr-button (click)="onUpdate(cloudClient)">Edit</clr-button>
                         <clr-button (click)="onCreate(cloudClient)">Clone</clr-button>
-                        <clr-button (click)="onDelete(cloudClient)" [disabled]="instanceCount(cloudClient) > 0"  class="btn-warning-outline">Delete</clr-button>
+                        <clr-button (click)="onDelete(cloudClient)" [disabled]="instanceCount(cloudClient) > 0"  class="btn-danger-outline">Delete</clr-button>
                     </clr-button-group>
                 </clr-dg-cell>
                 <clr-dg-cell *ngIf="!canModify(cloudClient)">
-                    <button (click)="onView(cloudClient)" class="btn btn-sm">Details</button>
+                    <clr-button-group class="btn-sm">
+                        <clr-button (click)="onView(cloudClient)">Details</clr-button>
+                    </clr-button-group>
                 </clr-dg-cell>
             </clr-dg-row>
             <clr-dg-footer>

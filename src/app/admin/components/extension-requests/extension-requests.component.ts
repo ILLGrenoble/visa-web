@@ -1,34 +1,33 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
 import {Title} from '@angular/platform-browser';
-import {InstanceExtensionRequest} from '../../../core/graphql';
+import {InstanceExtensionRequest} from '../../graphql';
 import gql from 'graphql-tag';
 import {map, takeUntil} from 'rxjs/operators';
-import {EventsGateway, GatewayEventSubscriber, NotificationService} from '../../../core';
+import {EventsGateway, GatewayEventSubscriber, NotificationService} from '@core';
+import { CommonModule } from '@angular/common';
+import { ComputeHeaderComponent, HeaderComponent } from '../../common';
+import { ExtensionRequestHandlerComponent } from '../extension-request-handler';
+import { ClrDatagridModule } from '@clr/angular';
+import { TimeDurationPipe } from '@shared';
 
 @Component({
     selector: 'visa-admin-extension-requests',
     styleUrls: ['./extension-requests.component.scss'],
     templateUrl: './extension-requests.component.html',
+    imports: [CommonModule, ClrDatagridModule, TimeDurationPipe, HeaderComponent, ComputeHeaderComponent, ExtensionRequestHandlerComponent],
 })
 
 export class ExtensionRequestsComponent implements OnInit, OnDestroy {
 
-    private _extensionRequests: InstanceExtensionRequest[] = [];
-    private _loading: boolean;
+    readonly extensionRequests = signal<InstanceExtensionRequest[]>([]);
+    readonly loading = signal<boolean>(false);
+
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _gatewayEventSubscriber: GatewayEventSubscriber;
 
     private _modalData$ = new Subject<{ request: InstanceExtensionRequest }>();
-
-    get extensionRequests(): InstanceExtensionRequest[] {
-        return this._extensionRequests;
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
 
     get modalData$(): Subject<{ request: InstanceExtensionRequest }> {
         return this._modalData$;
@@ -52,7 +51,7 @@ export class ExtensionRequestsComponent implements OnInit, OnDestroy {
         this.unbindEventGatewayListeners();
     }
 
-    public formatImageName(image): void {
+    public formatImageName(image): string {
         return image.version ? `${image.name} (${image.version})` : image.name;
     }
 
@@ -66,7 +65,7 @@ export class ExtensionRequestsComponent implements OnInit, OnDestroy {
     }
 
     private load(): void {
-        this._loading = true;
+        this.loading.set(true);
 
         this.apollo.query<any>({
             query: gql`
@@ -117,8 +116,8 @@ export class ExtensionRequestsComponent implements OnInit, OnDestroy {
             map(({data}) => (data.instanceExtensionRequests)),
             takeUntil(this._destroy$)
         ).subscribe((instanceExtensionRequests) => {
-            this._extensionRequests = instanceExtensionRequests;
-            this._loading = false;
+            this.extensionRequests.set(instanceExtensionRequests);
+            this.loading.set(false);
         });
     }
 

@@ -1,81 +1,62 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
-import {NotifierService} from 'angular-notifier';
+import {Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Apollo} from 'apollo-angular';
-import {ApolloQueryResult} from '@apollo/client';
-import {InstanceJupyterSession} from 'app/core/graphql/types';
+import { InstanceJupyterSession } from '../../../../graphql';
 import gql from 'graphql-tag';
 import {Observable, Subject} from 'rxjs';
 import {delay, switchMap, takeUntil, tap} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { ClrTooltipModule } from '@clr/angular';
+import { TimeDurationPipe } from '@shared';
+import { RouterLink } from '@angular/router';
 
 
 @Component({
     selector: 'visa-admin-latest-instance-jupyter-sessions-box',
     templateUrl: './latest-jupyter-sessions-box.component.html',
+    imports: [CommonModule, ClrTooltipModule, TimeDurationPipe, RouterLink],
 })
 export class LatestJupyterSessionsBoxComponent implements OnInit, OnDestroy {
     private _refresh$: Subject<void>;
-
-    private _data: InstanceJupyterSession[] = [];
-
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _loading = true;
-
-    public get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    public set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
-    }
-
-    get refresh$(): Subject<void> {
-        return this._refresh$;
-    }
+    readonly data = signal<InstanceJupyterSession[]>([]);
+    readonly loading = signal<boolean>(true);
 
     @Input('refresh')
     set refresh$(value: Subject<void>) {
         this._refresh$ = value;
     }
 
-    get data(): InstanceJupyterSession[] {
-        return this._data;
-    }
-
-    set data(value: InstanceJupyterSession[]) {
-        this._data = value;
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    set loading(value: boolean) {
-        this._loading = value;
-    }
-
-    constructor(private apollo: Apollo,
-                private notifierService: NotifierService) {
-    }
+    constructor(
+        private apollo: Apollo,
+        private toastrService: ToastrService,
+    ) {}
 
     public ngOnInit(): void {
-        this.refresh$
+        this._refresh$
             .pipe(
-                takeUntil(this.destroy$),
-                tap(() => this.loading = true),
-                delay(1000),
+                takeUntil(this._destroy$),
+                tap(() => (this.loading.set(true))),
                 switchMap(() => this.fetch()),
             )
-            .subscribe(({data, loading, errors}) => {
-                if (errors) {
-                    this.notifierService.notify('error', `There was an error fetching the latest Jupyter sessions`);
+            .subscribe(({ data, error }) => {
+                if (error) {
+                    this.toastrService.error(
+                        `There was an error fetching the latest Jupyter sessions`,
+                    );
                 }
-                this.data = data.jupyterSessions.data.reduce((reduced, session) => {
-                    const existingSession = reduced.find(reducedSession => reducedSession.instance.id === session.instance.id
-                                                         && reducedSession.user.id === session.user.id);
+                this.data.set(data.jupyterSessions.data.reduce((reduced, session) => {
+                    const existingSession = reduced.find(
+                        (reducedSession) =>
+                            reducedSession.instance.id === session.instance.id &&
+                            reducedSession.user.id === session.user.id,
+                    );
                     if (existingSession) {
                         if (existingSession.duration > session.duration) {
-                            reduced = reduced.filter(aSession => aSession.id !== existingSession.id);
+                            reduced = reduced.filter(
+                                (aSession) => aSession.id !== existingSession.id,
+                            );
                             reduced.push(session);
                             reduced.kernelCount = existingSession.kernelCount + 1;
                         } else {
@@ -86,22 +67,22 @@ export class LatestJupyterSessionsBoxComponent implements OnInit, OnDestroy {
                         reduced.push(session);
                     }
                     return reduced;
-                }, []);
-                this.loading = loading;
+                }, []));
+                this.loading.set(false);
             });
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
-    private fetch(): Observable<ApolloQueryResult<any>> {
+    private fetch(): Observable<Apollo.QueryResult<any>> {
         return this.apollo.query<any>({
             query: gql`
-                 query jupyterSessions($pagination: Pagination!) {
-                    jupyterSessions(pagination:$pagination) {
-                       pageInfo {
+                query jupyterSessions($pagination: Pagination!) {
+                    jupyterSessions(pagination: $pagination) {
+                        pageInfo {
                             currentPage
                             totalPages
                             count
@@ -128,7 +109,7 @@ export class LatestJupyterSessionsBoxComponent implements OnInit, OnDestroy {
                                 firstName
                                 lastName
                                 affiliation {
-                                  name
+                                    name
                                 }
                             }
                         }
@@ -136,7 +117,7 @@ export class LatestJupyterSessionsBoxComponent implements OnInit, OnDestroy {
                 }
             `,
             variables: {
-                pagination: {offset: 0, limit: 10},
+                pagination: { offset: 0, limit: 10 },
             },
         });
     }

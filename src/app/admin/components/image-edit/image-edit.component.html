@@ -98,13 +98,15 @@
                     <textarea clrTextarea id="bootCommand" formControlName="bootCommand" rows="8" cols="80"></textarea>
                     <clr-control-helper>The boot command is executed when the instance is booting</clr-control-helper>
                 </clr-textarea-container>
-                <clr-input-container>
+                <clr-toggle-container clrInline>
                     <label for="visible">Visible</label>
-                    <input type="checkbox" clrInput clrToggle id="visible" formControlName="visible"/>
+                    <clr-toggle-wrapper>
+                        <input type="checkbox" clrToggle id="visible" formControlName="visible"/>
+                    </clr-toggle-wrapper>
                     <clr-control-helper>
-                        An image that is not set to visible can only seen by administrators. This is useful for testing an image before making it available to all users.
+                        An image that is not set to visible can only be seen by administrators. This is useful for testing an image before making it available to all users.
                     </clr-control-helper>
-                </clr-input-container>
+                </clr-toggle-container>
             </form>
         </ng-container>
     </div>

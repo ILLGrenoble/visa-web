@@ -1,15 +1,18 @@
 import {Component, OnInit, ViewEncapsulation} from '@angular/core';
 import {FrontMatterResult} from 'front-matter';
-import {ActivatedRoute, Router} from '@angular/router';
-import {environment} from '../../environments/environment';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {environment} from 'environments/environment';
 import {Title} from '@angular/platform-browser';
 import {AnalyticsService} from '@core';
+import { MarkdownComponent } from 'ngx-markdown';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-documentation',
     encapsulation: ViewEncapsulation.None,
     styleUrls: ['./documentation-page.component.scss'],
-    templateUrl: './documentation-page.component.html'
+    templateUrl: './documentation-page.component.html',
+    imports: [RouterLink, MarkdownComponent, CommonModule]
 })
 export class DocumentationPageComponent implements OnInit {
 

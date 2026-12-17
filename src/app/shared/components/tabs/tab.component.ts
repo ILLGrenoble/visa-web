@@ -10,6 +10,7 @@ import {TabTitleComponent} from './tab-title.component';
         <ng-container>
         </ng-container>
     `,
+    standalone: false,
 })
 export class TabComponent implements OnChanges, AfterContentInit {
     @Input() public name: string;

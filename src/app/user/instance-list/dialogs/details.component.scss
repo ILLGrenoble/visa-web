@@ -35,21 +35,6 @@
     column-gap: 8px;
 }
 
-.protocol-details {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-
-
-    .protocol-name {
-        font-weight: 500;
-        width: 90px;
-    }
-    .protocol-description {
-        font-weight: 300;
-    }
-}
-
 .change-vdi-protocol-warning {
     margin: 8px 0;
 }

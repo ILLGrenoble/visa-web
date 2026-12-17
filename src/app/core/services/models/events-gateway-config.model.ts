@@ -4,10 +4,3 @@ export type EventsGatewayConfig = {
     reconnectionDelay?: number;
     reconnectionDelayMax?: number;
 }
-
-export default {
-    reconnection: true,
-    reconnectionAttempts: Infinity,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 5000,
-}

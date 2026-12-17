@@ -1,8 +1,8 @@
 <div *ngIf="form" class="page-header">
     <div class="page-header-content">
         <div class="title">
-            <h1 *ngIf="originalName == null">Create a new instance reservation</h1>
-            <h1 *ngIf="originalName != null">Modify instance reservation <em>{{originalName}}</em></h1>
+            <h1 *ngIf="originalName() == null">Create a new instance reservation</h1>
+            <h1 *ngIf="originalName() != null">Modify instance reservation <em>{{originalName()}}</em></h1>
         </div>
     </div>
 </div>
@@ -11,22 +11,22 @@
 <clr-modal [(clrModalOpen)]="showSubmitModal" [clrModalClosable]="false">
     <h3 class="modal-title">Processing reservation request</h3>
     <div class="modal-body">
-        <div class="booking-new-spinner-outer" [hidden]="!sendingRequest">
+        <div class="booking-new-spinner-outer" [hidden]="!sendingRequest()">
             <div>
                 <clr-spinner clrInline></clr-spinner>
                 <span style="margin-left: 24px; color: #666;">Your reservation request is being sent...</span>
             </div>
         </div>
 
-        <div *ngIf="requestErrors" class="booking-new-modal-fail">
+        <div *ngIf="requestErrors()" class="booking-new-modal-fail">
             The request was not successful:
-            <div *ngFor="let error of requestErrors" class="booking-new-modal-fail-error">
+            <div *ngFor="let error of requestErrors()" class="booking-new-modal-fail-error">
                 {{error}}
             </div>
 
         </div>
     </div>
-    <div class="modal-footer" *ngIf="!sendingRequest">
+    <div class="modal-footer" *ngIf="!sendingRequest()">
         <button type="button" (click)="closeSubmitModal()" class="btn btn-outline">Continue</button>
     </div>
 </clr-modal>
@@ -40,10 +40,10 @@
                     <div class="clr-row">
                         <div class="clr-col-12">
                             <div class="information-panel">
-                                <div *ngIf="originalName == null" class="information-panel-body">
+                                <div *ngIf="originalName() == null" class="information-panel-body">
                                     Please fill in the details below to create a new instance reservation request.
                                 </div>
-                                <div *ngIf="originalName != null" class="information-panel-body">
+                                <div *ngIf="originalName() != null" class="information-panel-body">
                                     You are free to modify any of the details of this reservation request. Please enter a comment to explain why changes are needed.
                                 </div>
                             </div>
@@ -119,7 +119,7 @@
                             </div>
 
                             <div class="flavours">
-                                <div *ngFor="let flavourLimit of flavourLimits" (click)="toggleSelectFlavour(flavourLimit)" class="flavour-box" [ngClass]="{'flavour-box--selected': datesValid && isFlavourSelected(flavourLimit.flavour), 'flavour-box--disabled': !(datesValid && flavourLimit.available)}">
+                                <div *ngFor="let flavourLimit of bookingFlavourLimits()" (click)="toggleSelectFlavour(flavourLimit)" class="flavour-box" [ngClass]="{'flavour-box--selected': datesValid && isFlavourSelected(flavourLimit.flavour), 'flavour-box--disabled': !(datesValid && flavourLimit.available)}">
                                     <button class="flavour-button">
                                         <div class="flavour-button__detail">
                                             {{getCpuView(flavourLimit.flavour)}}
@@ -179,16 +179,16 @@
                                 <ng-container *ngFor="let flavourRequest of flavourRequestsFormArray.controls; let i = index">
                                     <div [formGroupName]="i">
                                         <div class="clr-row booking-new-flavour">
-                                            <clr-input-container>
+                                            <clr-number-input-container>
                                                 <label for="quantity" class="clr-col-md-6">{{flavourRequest.get('flavour').value.name}}</label>
-                                                <input style="width: 150px;" id="quantity" clrInput formControlName="quantity" type="number" min="1" [max]="getMaxInstancesForFlavour(flavourRequest.get('flavour').value)" class="clr-col-md-6"/>
+                                                <input style="width: 150px;" id="quantity" clrNumberInput formControlName="quantity" type="number" min="1" [max]="getMaxInstancesForFlavour(flavourRequest.get('flavour').value)" class="clr-col-md-6"/>
                                                 <clr-control-helper>
                                                     Quantity ({{getMaxInstancesForFlavour(flavourRequest.get('flavour').value)}} max)
                                                 </clr-control-helper>
                                                 <clr-control-error *ngIf="flavourRequest.get('quantity')?.errors?.limitExceeded">
                                                     Exceeds maximum allowed
                                                 </clr-control-error>
-                                            </clr-input-container>
+                                            </clr-number-input-container>
                                         </div>
                                     </div>
                                 </ng-container>
@@ -213,10 +213,10 @@
                                     </clr-input-container>
 
                                     <div class="content">
-                                        <p *ngIf="originalName == null">
+                                        <p *ngIf="originalName() == null">
                                             Please enter the details outlining your need to reserve computational resources in VISA.
                                         </p>
-                                        <p *ngIf="originalName != null">
+                                        <p *ngIf="originalName() != null">
                                             Please describe why you would like to modify your reservation for computational resources in VISA.
                                         </p>
                                     </div>

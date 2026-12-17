@@ -1,31 +1,38 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewEncapsulation} from '@angular/core';
-import {BookingRequest, Flavour, FlavourAvailabilitiesFuture} from '../../../core/graphql';
+import {Component, Input, OnDestroy, OnInit, signal, ViewEncapsulation} from '@angular/core';
+import {BookingRequest, Flavour, FlavourAvailabilitiesFuture} from '../../graphql';
 import * as Highcharts from "highcharts";
 import {AvailabilityChartData} from "./availability-chart-data";
-import {BehaviorSubject, Subject} from "rxjs";
+import {Subject} from "rxjs";
 import {filter} from "rxjs/operators";
+import { CommonModule } from '@angular/common';
+import { FlavourDevicePipe } from '../../common';
+import { HighchartsChartComponent } from 'highcharts-angular';
+import { ExtremesObject } from 'highcharts';
 
 @Component({
     selector: 'visa-admin-availability',
     templateUrl: './availability.component.html',
     styleUrls: ['./availability.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    imports: [CommonModule, FlavourDevicePipe, HighchartsChartComponent],
 })
 export class AvailabilityComponent implements OnInit, OnDestroy {
 
+    readonly chartData = signal<AvailabilityChartData>(null);
+
     private _availability: FlavourAvailabilitiesFuture;
-    private _chartData: AvailabilityChartData;
 
     private _highcharts: typeof Highcharts = Highcharts;
-    private _axisData$: BehaviorSubject<{min: number, max: number}>;
+    private _axisData$: Subject<{min: number, max: number}>;
     private _reset$: Subject<void>;
     private _bookings: BookingRequest[];
     private _showUncertaintyRegion: boolean = true;
     private _redrawCharts$: Subject<void>;
+    private _extremes: ExtremesObject;
 
     private chart: Highcharts.Chart;
 
-    chartCallback = (chart) => {
+    chartCallback = (chart: Highcharts.Chart) => {
         this.chart = chart;
     };
 
@@ -43,13 +50,13 @@ export class AvailabilityComponent implements OnInit, OnDestroy {
     }
 
     @Input('axisData')
-    set axisData$(value: BehaviorSubject<{ min: number; max: number }>) {
+    set axisData$(value: Subject<{ min: number; max: number }>) {
         this._axisData$ = value;
         this.redraw();
     }
 
     @Input('reset')
-    set reset$(value: BehaviorSubject<void>) {
+    set reset$(value: Subject<void>) {
         this._reset$ = value;
     }
 
@@ -68,34 +75,31 @@ export class AvailabilityComponent implements OnInit, OnDestroy {
         return this._availability.flavour;
     }
 
-    get chartData(): AvailabilityChartData {
-        return this._chartData;
-    }
-
-    get highcharts(): typeof Highcharts {
-        return this._highcharts;
-    }
-
     public ngOnInit(): void {
         this._highcharts.setOptions({
-            time: {useUTC: false},
+            time: {timezone: undefined},
         })
-        this._chartData = new AvailabilityChartData(this._availability.flavour, this._availability.availabilities, this._axisData$, this._bookings, this._showUncertaintyRegion);
+        this.chartData.set(new AvailabilityChartData(this._availability.flavour, this._availability.availabilities, this._axisData$, this._bookings, this._showUncertaintyRegion));
         this._redrawCharts$ = new Subject<void>();
         this._redrawCharts$.subscribe(() => {
-            this._chartData = new AvailabilityChartData(this._availability.flavour, this._availability.availabilities, this._axisData$, this._bookings, this._showUncertaintyRegion);
+            this.chartData.set(new AvailabilityChartData(this._availability.flavour, this._availability.availabilities, this._axisData$, this._bookings, this._showUncertaintyRegion));
         })
+
 
         if (this._axisData$) {
             this._axisData$.pipe(
                 filter(value => !!value)
             ).subscribe(data => {
+                if (this._extremes == null) {
+                    this._extremes = this.chart.xAxis[0].getExtremes();
+                }
                 this.chart.xAxis[0].setExtremes(data.min, data.max, true, false);
             });
         }
 
         if (this._reset$) {
             this._reset$.subscribe(() => {
+                this.chart.xAxis[0].setExtremes(this._extremes.min, this._extremes.max, true, false);
                 this.chart.zoomOut();
             });
         }

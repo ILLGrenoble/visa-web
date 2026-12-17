@@ -5,3 +5,19 @@
 .members-connected-role {
     margin-top: 7px;
 }
+
+.modal-header {
+    cursor: default;
+    position: relative;
+
+    .title {
+        cursor: default;
+        user-select: none;
+        position: relative;
+    }
+}
+
+.modal-footer {
+    cursor: default;
+    justify-content: space-between;
+}

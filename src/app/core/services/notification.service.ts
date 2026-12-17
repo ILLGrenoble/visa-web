@@ -10,7 +10,9 @@ import {Observable, throwError} from "rxjs";
 import {catchError, map} from "rxjs/operators";
 import {Response} from "./visa-response";
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class NotificationService {
 
     constructor(private http: HttpClient,

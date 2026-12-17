@@ -1,13 +1,16 @@
 import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {AccountService, InstancesFilterState, Instrument, InstrumentService} from '@core';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { OwnerSearchComponent } from '@shared';
 
 @Component({
     selector: 'visa-support-instances-filter',
     templateUrl: './instances-filter.component.html',
-    styleUrls: ['./instances-filter.component.scss']
+    styleUrls: ['./instances-filter.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, OwnerSearchComponent]
 })
 export class InstancesFilterComponent implements OnInit, OnDestroy {
 

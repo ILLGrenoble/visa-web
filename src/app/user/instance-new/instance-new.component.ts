@@ -1,6 +1,13 @@
-import {AfterViewChecked, ChangeDetectorRef, Component, OnDestroy, OnInit} from '@angular/core';
+import {
+    AfterViewChecked,
+    ChangeDetectorRef,
+    Component,
+    OnDestroy,
+    OnInit,
+    signal,
+} from '@angular/core';
 import {Title} from '@angular/platform-browser';
-import {ActivatedRoute, Router} from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
     AccountService,
     AnalyticsService,
@@ -17,15 +24,30 @@ import {
     User,
 } from '@core';
 import {Store} from '@ngrx/store';
-import {InstanceForm} from '@shared';
-import {BehaviorSubject, config, Observable, Subject} from 'rxjs';
+import { InstanceForm, LifetimeDurationPipe, QueryParameterBag } from '@shared';
+import {BehaviorSubject, Observable, Subject} from 'rxjs';
 import {filter, map, takeUntil} from 'rxjs/operators';
 import {InstanceExperimentSelectComponent} from './instance-experiment-select.component';
 import {MatDialog} from '@angular/material/dialog';
-import {QueryParameterBag} from '../../admin/http';
-import {NotifierService} from 'angular-notifier';
-import {AbstractControl} from "@angular/forms";
+import {ToastrService} from '@openng/ngx-toastr';
+import { AbstractControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {InstanceDisplayHelper, ScreenArrangement, ScreenResolution} from "./instance-display-helper";
+import { CommonModule } from '@angular/common';
+import {
+    ClarityIcons,
+    ClarityModule,
+    ClrIcon,
+    displayIcon,
+    exclamationTriangleIcon,
+    keyboardIcon,
+    syncIcon,
+    windowCloseIcon,
+} from '@clr/angular';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { InstanceDisplaySelectComponent } from './instance-display-select.component';
+import { InstanceFlavourSelectComponent } from './instance-flavour-select.component';
+import { InstanceImageSelectComponent } from './instance-image-select.component';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 type KeyboardLayout = { layout: string; name: string; selected: boolean };
 
@@ -33,6 +55,7 @@ type KeyboardLayout = { layout: string; name: string; selected: boolean };
     selector: 'visa-instance-new',
     templateUrl: './instance-new.component.html',
     styleUrls: ['./instance-new.component.scss'],
+    imports: [CommonModule, FormsModule, ClrIcon, LifetimeDurationPipe, ClarityModule, ReactiveFormsModule, NgSelectModule, InstanceDisplaySelectComponent, InstanceFlavourSelectComponent, InstanceImageSelectComponent, RouterLink]
 })
 export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked {
     private static readonly USER_INSTANCE_KEYBOARD_LAYOUT_KEY = 'user.instance.keyboard.layout';
@@ -44,8 +67,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _experimentsObservable: BehaviorSubject<Experiment[]> = new BehaviorSubject<Experiment[]>([]);
-    private _plans: Plan[] = null;
+    private _experiments$: BehaviorSubject<Experiment[]> = new BehaviorSubject<Experiment[]>([]);
     private _selectedImagePlans: ImagePlans = null;
     private _selectedPlan: Plan = null;
     private _selectedLifetimeMinutes: number = null;
@@ -68,16 +90,11 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
 
     private _errors: string[];
 
+    readonly experiments = toSignal(this._experiments$, {initialValue: []});
+    readonly plans = signal<Plan[]>([]);
+
     get user(): User {
         return this._user;
-    }
-
-    get experiments(): Experiment[] {
-        return this._experimentsObservable.getValue();
-    }
-
-    get plans(): Plan[] {
-        return this._plans;
     }
 
     get instanceDisplayHelper(): InstanceDisplayHelper {
@@ -126,7 +143,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
     }
 
     get stage(): number {
-        if (this._bookingToken == null && this._experimentsObservable.getValue().length === 0 && this._experimentFree === false) {
+        if (this._bookingToken == null && this._experiments$.getValue().length === 0 && this._experimentFree === false) {
             return 0;
         } else if (this._selectedPlan == null) {
             return 1;
@@ -148,7 +165,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
         this._experimentFree = value;
         this._selectedPlan = null;
         if (value) {
-            this._experimentsObservable.next([]);
+            this._experiments$.next([]);
         }
     }
 
@@ -161,7 +178,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
     }
 
     get canSkipCustomisation(): boolean {
-        return this._plans != null && this._plans.find(plan => plan.preset) != null;
+        return this.plans().find(plan => plan.preset) != null;
     }
 
     get quotas(): Quota {
@@ -196,7 +213,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
                 private _router: Router,
                 private _helperService: HelperService,
                 private _catalogueService: CatalogueService,
-                private notifierService: NotifierService,
+                private toastr: ToastrService,
                 private route: ActivatedRoute,
                 private analyticsService: AnalyticsService,
                 private titleService: Title,
@@ -205,6 +222,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
                 private configurationService: ConfigService,
                 private dialog: MatDialog) {
         this._user$ = store.select(selectLoggedInUser);
+        ClarityIcons.addIcons(exclamationTriangleIcon, windowCloseIcon, displayIcon, keyboardIcon, syncIcon);
     }
 
     public ngOnInit(): void {
@@ -249,7 +267,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
                         };
                         this._accountService.getExperiments(100, 1, filters)
                             .subscribe((data) => {
-                                this._experimentsObservable.next(data.items);
+                                this._experiments$.next(data.items);
                                 this._errors = data.errors;
                             });
                     }
@@ -265,10 +283,11 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
             });
 
         if (this._bookingToken == null) {
-            this._experimentsObservable.subscribe(experiments => {
+            this._experiments$.pipe(takeUntil(this._destroy$))
+                .subscribe(experiments => {
                 const experimentIds = experiments.map((experiment) => experiment.id);
                 this._catalogueService.getPlansForExperiments(experimentIds).subscribe((plans) => {
-                    this._plans = plans;
+                    this.plans.set(plans);
                 });
             });
 
@@ -277,7 +296,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
                 if (plans.length == 1) {
                     plans[0].preset = true;
                 }
-                this._plans = plans;
+                this.plans.set(plans);
             });
         }
 
@@ -296,11 +315,11 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
     }
 
     public addExperiment(newExperiment: Experiment): void {
-        let experiments = this._experimentsObservable.getValue();
+        let experiments = this._experiments$.getValue();
         if (experiments.find((experiment) => experiment.id === newExperiment.id) == null) {
             // Concat rather than push to force an update of the image select component
             experiments = experiments.concat(newExperiment);
-            this._experimentsObservable.next(experiments);
+            this._experiments$.next(experiments);
         }
     }
 
@@ -311,10 +330,10 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
     }
 
     public removeExperiment(experiment: Experiment): void {
-        let experiments = this._experimentsObservable.getValue();
+        let experiments = this._experiments$.getValue();
 
         experiments = experiments.filter((experiment2) => experiment.id !== experiment2.id);
-        this._experimentsObservable.next(experiments);
+        this._experiments$.next(experiments);
     }
 
     public setSelectedImagePlans(value: ImagePlans): void {
@@ -328,7 +347,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
 
     public isValidData(): boolean {
         return this._selectedPlan != null &&
-            (this._experimentsObservable.getValue().length > 0 || this._experimentFree || this._bookingToken != null) &&
+            (this._experiments$.getValue().length > 0 || this._experimentFree || this._bookingToken != null) &&
             this.form.valid;
     }
 
@@ -350,14 +369,14 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
             instance.plan = this._selectedPlan;
             instance.lifetimeMinutes = this._selectedLifetimeMinutes;
             instance.vdiProtocol = vdiProtocol;
-            this._experimentsObservable.getValue().forEach((experiment) => instance.addExperiment(experiment));
+            this._experiments$.getValue().forEach((experiment) => instance.addExperiment(experiment));
 
             this._canSubmit = false;
 
             this._accountService.createInstance(instance, this._bookingToken, true)
                 .subscribe({next: () => {
                     this._router.navigate([''], {replaceUrl: true});
-                    this.notifierService.notify('success', 'Your instance is being created.');
+                    this.toastr.success('Your instance is being created.');
 
                 }, error: (error) => {
                     console.log('An error occurred: ' + error.message);
@@ -390,7 +409,7 @@ export class InstanceNewComponent implements OnInit, OnDestroy, AfterViewChecked
 
     public openExperimentSearch(): void {
         const dialogRef = this.dialog.open(InstanceExperimentSelectComponent, {
-            width: 'max(1000px, 70%)', data: { totalUserExperiments: this._totalExperiments, openDataIncluded: this._openDataIncluded },
+            width: 'max(1000px, 70%)', maxWidth: 'none', data: { totalUserExperiments: this._totalExperiments, openDataIncluded: this._openDataIncluded },
         });
         dialogRef.componentInstance.selected.subscribe((experiment: Experiment) => {
             this.addExperiment(experiment);

@@ -1,11 +1,14 @@
-import {Component, Input, Output} from '@angular/core';
+import {Component, Input, Output, signal } from '@angular/core';
 import {CatalogueService, ImagePlans, Plan} from '@core';
 import {BehaviorSubject} from 'rxjs';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-instance-image-select',
     templateUrl: './instance-image-select.component.html',
     styleUrls: ['./instance-image-select.component.scss'],
+    imports: [CommonModule, FormsModule]
 })
 export class InstanceImageSelectComponent {
 
@@ -14,30 +17,25 @@ export class InstanceImageSelectComponent {
 
     @Input()
     set plans(plans: Plan[]) {
-        this._imagePlansArray = null;
         this.selected.next(null);
         this.updateImages(plans);
     }
 
-    private _imagePlansArray: ImagePlans[] = null;
-
-    get imagePlansArray(): ImagePlans[] {
-        return this._imagePlansArray;
-    }
+    readonly imagePlansArray = signal<ImagePlans[]>([]);
 
     constructor(private _catalogueService: CatalogueService) {
     }
 
     private updateImages(plans: Plan[]): void {
-        this._imagePlansArray = this._catalogueService.convertPlansToImagePlans(plans);
+        this.imagePlansArray.set(this._catalogueService.convertPlansToImagePlans(plans));
 
         // Get the preset plan/image
-        const presetImagePlans = this._imagePlansArray.find(imagePlans => imagePlans.plans.find(plan => plan.preset));
+        const presetImagePlans = this.imagePlansArray().find(imagePlans => imagePlans.plans.find(plan => plan.preset));
         if (presetImagePlans) {
             this.selected.next(presetImagePlans);
 
-        } else if (this._imagePlansArray.length === 1) {
-            this.selected.next(this._imagePlansArray[0]);
+        } else if (this.imagePlansArray().length === 1) {
+            this.selected.next(this.imagePlansArray()[0]);
         }
     }
 

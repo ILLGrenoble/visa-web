@@ -1,3 +1,12 @@
+@use "sass:color";
+
+.experiments-title {
+    h3 {
+        font-size: 0.8rem;
+        margin: 0 0 0 0;
+    }
+}
+
 .images {
     padding-top: 10px;
     width: 100%;
@@ -58,7 +67,7 @@
             color: inherit;
 
             &--selected {
-                background-color: lighten($primary-color, 62%);
+                background-color: color.adjust($primary-color, $lightness: 62%);
             }
 
             background: #fff;

@@ -1,25 +1,42 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {Subject} from 'rxjs';
 import gql from 'graphql-tag';
 import {Apollo} from 'apollo-angular';
 import {map, takeUntil} from 'rxjs/operators';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
 import {
     ApplicationCredential,
     ApplicationCredentialDetail,
-} from '../../../core/graphql';
+} from '../../graphql';
 import {Title} from '@angular/platform-browser';
+import { CommonModule } from '@angular/common';
+import {
+    checkCircleIcon,
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrModalModule,
+    ClrTooltipModule,
+    copyToClipboardIcon,
+    exclamationCircleIcon,
+    infoStandardIcon,
+    refreshIcon,
+} from '@clr/angular';
+import { HeaderComponent, SettingsHeaderComponent } from '../../common';
+import { ApplicationCredentialEditComponent } from '../application-credential-edit';
+import { TimeDurationPipe } from '@shared';
 
 @Component({
     selector: 'visa-admin-application-credentials',
     styleUrls: ['./application-credentials.component.scss'],
     templateUrl: './application-credentials.component.html',
+    imports: [CommonModule, ClrDatagridModule, ClrModalModule, ClrTooltipModule, TimeDurationPipe, HeaderComponent, SettingsHeaderComponent, ApplicationCredentialEditComponent],
 })
 
 export class ApplicationCredentialsComponent implements OnInit, OnDestroy {
 
+    readonly loading = signal<boolean>(false);
+
     public applicationCredentials: ApplicationCredentialDetail[] = [];
-    public loading: boolean;
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
@@ -45,8 +62,9 @@ export class ApplicationCredentialsComponent implements OnInit, OnDestroy {
     }
 
     constructor(private apollo: Apollo,
-                private notifierService: NotifierService,
+                private toastrService: ToastrService,
                 private titleService: Title) {
+        ClarityIcons.addIcons(refreshIcon, exclamationCircleIcon, checkCircleIcon, copyToClipboardIcon)
     }
 
     public ngOnInit(): void {
@@ -69,7 +87,7 @@ export class ApplicationCredentialsComponent implements OnInit, OnDestroy {
     public loadApplicationCredentials(): void {
         this._createdApplicationCredential = null;
 
-        this.loading = true;
+        this.loading.set(true);
 
         this.apollo.query<any>({
             query: gql`
@@ -87,7 +105,7 @@ export class ApplicationCredentialsComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe(({applicationCredentials}) => {
             this.applicationCredentials = applicationCredentials;
-            this.loading = false;
+            this.loading.set(false);
         });
     }
 
@@ -113,11 +131,11 @@ export class ApplicationCredentialsComponent implements OnInit, OnDestroy {
             }).subscribe({
                 next:() => {
                     this._applicationCredentialToDelete = null;
-                    this.notifierService.notify('success', 'Application Credentials deleted');
+                    this.toastrService.success('Application Credentials deleted');
                     this.loadApplicationCredentials();
                 },
                 error: (error) => {
-                    this.notifierService.notify('error', error);
+                    this.toastrService.error(error);
                 }
             });
         }
@@ -143,7 +161,7 @@ export class ApplicationCredentialsComponent implements OnInit, OnDestroy {
             return;
         }
         navigator.clipboard.writeText(text).then(() => {
-            this.notifierService.notify('success', 'Value copied to clipboard');
+            this.toastrService.success('Value copied to clipboard');
         }, () => {
             console.error('Failed to copy value to clipboard:');
         });

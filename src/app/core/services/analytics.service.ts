@@ -31,7 +31,7 @@ export class AnalyticsService {
                 const {enabled, url, siteId} = analytics;
                 if (enabled) {
                     this.enabled = true;
-                    window._paq.push(['trackPageView']);
+                    window['_paq'].push(['trackPageView']);
                     window._paq.push(['enableLinkTracking']);
                     (() => {
                         window._paq.push(['setTrackerUrl', `${url}/piwik.php`]);

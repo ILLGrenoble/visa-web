@@ -1,3 +1,18 @@
 .file-manager-container {
     height: 480px;
 }
+
+.modal-header {
+    cursor: pointer;
+    position: relative;
+
+    .title {
+        cursor: pointer;
+        position: relative;
+    }
+}
+
+.modal-footer {
+    cursor: default;
+    justify-content: space-between;
+}

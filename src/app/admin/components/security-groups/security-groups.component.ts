@@ -1,23 +1,34 @@
-import {Component, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {delay, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {BehaviorSubject, Subject} from 'rxjs';
-import {CloudClient, SecurityGroup} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
+import {CloudClient, SecurityGroup} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Title} from '@angular/platform-browser';
+import { CommonModule } from '@angular/common';
+import {
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrModalModule,
+    exclamationCircleIcon,
+    trashIcon,
+} from '@clr/angular';
+import { SecurityGroupImportComponent } from '../security-group-import';
 
 @Component({
     selector: 'visa-admin-security-groups',
-    templateUrl: './security-groups.component.html'
+    templateUrl: './security-groups.component.html',
+    imports: [CommonModule, ClrModalModule, ClrDatagridModule, SecurityGroupImportComponent],
 })
 
 export class SecurityGroupsComponent implements OnInit, OnDestroy {
 
+    readonly loading = signal<boolean>(false);
+
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<void> = new Subject();
 
-    private _loading: boolean;
     private _multiCloudEnabled: boolean;
     private _securityGroups: SecurityGroup[] = [];
     private _filteredSecurityGroups: SecurityGroup[] = [];
@@ -36,14 +47,6 @@ export class SecurityGroupsComponent implements OnInit, OnDestroy {
 
     set securityGroups(value: SecurityGroup[]) {
         this._securityGroups = value;
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    set loading(value: boolean) {
-        this._loading = value;
     }
 
     @Output('onRefresh')
@@ -82,8 +85,9 @@ export class SecurityGroupsComponent implements OnInit, OnDestroy {
     }
 
     constructor(private _apollo: Apollo,
-                private _notifierService: NotifierService,
+                private _toastrService: ToastrService,
                 private _titleService: Title) {
+        ClarityIcons.addIcons(exclamationCircleIcon, trashIcon);
     }
 
     public ngOnInit(): void {
@@ -92,8 +96,7 @@ export class SecurityGroupsComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loading = true),
-                delay(500),
+                tap(() => this.loading.set(true)),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
                       query {
@@ -109,7 +112,7 @@ export class SecurityGroupsComponent implements OnInit, OnDestroy {
                     `
                 })),
                 map(({data}) => ({securityGroups: data.securityGroups})),
-                tap(() => this._loading = false)
+                tap(() => this.loading.set(false))
             )
             .subscribe(({securityGroups}) => {
                 this._securityGroups = securityGroups.filter(securityGroup => !!securityGroup.cloudClient) || [];
@@ -153,12 +156,12 @@ export class SecurityGroupsComponent implements OnInit, OnDestroy {
                 },
             }).subscribe({
                 next: () => {
-                    this._notifierService.notify('success', 'Successfully deleted security group');
+                    this._toastrService.success('Successfully deleted security group');
                     this._refresh$.next();
                     this._securityGroupToDelete = null;
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }

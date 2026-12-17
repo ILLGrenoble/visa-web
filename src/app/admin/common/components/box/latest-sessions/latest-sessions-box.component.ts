@@ -1,24 +1,26 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
-import {NotifierService} from 'angular-notifier';
+import {Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Apollo} from 'apollo-angular';
-import {ApolloQueryResult} from '@apollo/client';
-import {InstanceDesktopSession} from 'app/core/graphql/types';
+import {InstanceDesktopSession} from '../../../../graphql';
 import gql from 'graphql-tag';
 import {Observable, Subject} from 'rxjs';
 import {delay, switchMap, takeUntil, tap} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { TimeDurationPipe } from '@shared';
+import { ClrTooltipModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-latest-instance-sessions-box',
     templateUrl: './latest-sessions-box.component.html',
+    imports: [CommonModule, RouterLink, TimeDurationPipe, ClrTooltipModule],
 })
 export class LatestSessionsBoxComponent implements OnInit, OnDestroy {
     private _refresh$: Subject<void>;
-
-    private _data: InstanceDesktopSession[] = [];
-
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _loading = true;
+    readonly data = signal<InstanceDesktopSession[]>([]);
+    readonly loading = signal<boolean>(true);
 
     public get destroy$(): Subject<boolean> {
         return this._destroy$;
@@ -28,49 +30,28 @@ export class LatestSessionsBoxComponent implements OnInit, OnDestroy {
         this._destroy$ = value;
     }
 
-    get refresh$(): Subject<void> {
-        return this._refresh$;
-    }
-
     @Input('refresh')
     set refresh$(value: Subject<void>) {
         this._refresh$ = value;
     }
 
-    get data(): InstanceDesktopSession[] {
-        return this._data;
-    }
-
-    set data(value: InstanceDesktopSession[]) {
-        this._data = value;
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    set loading(value: boolean) {
-        this._loading = value;
-    }
-
     constructor(private apollo: Apollo,
-                private notifierService: NotifierService) {
+                private toastrService: ToastrService) {
     }
 
     public ngOnInit(): void {
-        this.refresh$
+        this._refresh$
             .pipe(
                 takeUntil(this.destroy$),
-                tap(() => this.loading = true),
-                delay(1000),
+                tap(() => this.loading.set(true)),
                 switchMap(() => this.fetch()),
             )
-            .subscribe(({data, loading, errors}) => {
-                if (errors) {
-                    this.notifierService.notify('error', `There was an error fetching the latest sessions`);
+            .subscribe(({data, error}) => {
+                if (error) {
+                    this.toastrService.error(`There was an error fetching the latest sessions`);
                 }
-                this.data = data.sessions.data;
-                this.loading = loading;
+                this.data.set(data.sessions.data);
+                this.loading.set(false);
             });
     }
 
@@ -79,7 +60,7 @@ export class LatestSessionsBoxComponent implements OnInit, OnDestroy {
         this.destroy$.unsubscribe();
     }
 
-    private fetch(): Observable<ApolloQueryResult<any>> {
+    private fetch(): Observable<Apollo.QueryResult<any>> {
         return this.apollo.query<any>({
             query: gql`
                  query allSessions($pagination: Pagination!) {

@@ -1,9 +1,12 @@
 import {Component, Input} from '@angular/core';
-import {Instance} from 'app/core/graphql';
+import {Instance} from '../../graphql';
+import { ClrDatagridModule } from '@clr/angular';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-admin-instance-attributes',
     templateUrl: './instance-attributes.component.html',
+    imports: [CommonModule, ClrDatagridModule],
 })
 export class InstanceAttributesComponent {
 

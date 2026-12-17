@@ -2,13 +2,13 @@
 <visa-booking-admin-header></visa-booking-admin-header>
 
 
-<div class="availabilities-spinner-outer" [hidden]="!loading">
+<div class="availabilities-spinner-outer" [hidden]="!loading()">
     <div class="availabilities-spinner">
         <clr-spinner></clr-spinner>
     </div>
 </div>
 
-<div *ngIf="!loading" class="availabilities-overview">
+<div *ngIf="!loading()" class="availabilities-overview">
     <div class="admin-container flavours-main">
         <div class="admin-container--main">
 
@@ -24,7 +24,7 @@
                 <div>
                     <button *ngIf="bookingRequests == null" type="button" class="btn btn-outline" (click)="showBookingRequests()">Show bookings</button>
                     <button *ngIf="bookingRequests != null" type="button" class="btn btn-outline" (click)="hideBookingRequests()">Hide bookings</button>
-                    <button type="button" class="btn btn-outline" [disabled]="resetDisabled" (click)="resetCharts()">Reset charts</button>
+                    <button type="button" class="btn btn-outline" [disabled]="resetDisabled()" (click)="resetCharts()">Reset charts</button>
                 </div>
             </div>
 

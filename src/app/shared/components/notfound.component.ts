@@ -1,4 +1,5 @@
 import {Component} from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
     selector: 'visa-not-found',
@@ -11,6 +12,7 @@ import {Component} from '@angular/core';
             </div>
         </div>
     `,
+    imports: [RouterLink]
 })
 export class NotfoundComponent {
 

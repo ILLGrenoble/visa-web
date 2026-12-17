@@ -1,11 +1,15 @@
 import {Component, EventEmitter, Input, Output} from '@angular/core';
-import {Instance} from '../../../core/graphql';
+import {Instance} from '../../graphql';
 import {Router} from "@angular/router";
+import { CommonModule } from '@angular/common';
+import { DndModule } from 'ngx-drag-drop';
+import { FlavourDevicePipe } from '../../common';
 
 @Component({
     selector: 'visa-admin-server',
     templateUrl: './server.component.html',
     styleUrls: ['./server.component.scss'],
+    imports: [CommonModule, DndModule, FlavourDevicePipe],
 })
 export class ServerComponent  {
 

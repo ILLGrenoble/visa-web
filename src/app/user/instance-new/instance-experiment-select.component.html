@@ -64,7 +64,7 @@
         </div>
 
         <div class="experiments-results">
-            <clr-datagrid [clrDgLoading]="loading" (clrDgRefresh)="refresh($event)" style="max-height: 450px; overflow: auto" >
+            <clr-datagrid [clrDgLoading]="loading()" (clrDgRefresh)="refresh($event)" style="max-height: 450px; overflow: auto" >
                 <clr-dg-column>Proposal</clr-dg-column>
                 <clr-dg-column>Title</clr-dg-column>
                 <clr-dg-column [style.width.px]="150">Instrument</clr-dg-column>
@@ -73,7 +73,7 @@
                 <clr-dg-column></clr-dg-column>
                 <clr-dg-placeholder>No experiments found
                 </clr-dg-placeholder>
-                <clr-dg-row *ngFor="let experiment of experiments" [clrDgItem]="experiment">
+                <clr-dg-row *ngFor="let experiment of experiments()" [clrDgItem]="experiment">
                     <clr-dg-cell>
                         <a *ngIf="experiment.url || experiment.proposal.url" (click)="navigateToExperimentURL(experiment)">{{ experiment.proposal.identifier }}</a>
                         <div *ngIf="!experiment.url && !experiment.proposal.url">{{ experiment.proposal.identifier }}</div>
@@ -92,11 +92,11 @@
 
                 </clr-dg-row>
                 <clr-dg-footer>
-                    <clr-dg-pagination #pagination [clrDgPageSize]="experiments.limit" [(clrDgPage)]="experiments.page"
-                                       [clrDgTotalItems]="experiments.count"
-                                       [clrDgLastPage]="experiments.lastPage">
+                    <clr-dg-pagination #pagination [clrDgPageSize]="experiments().limit" [(clrDgPage)]="experiments().page"
+                                       [clrDgTotalItems]="experiments().count"
+                                       [clrDgLastPage]="experiments().lastPage">
                         <clr-dg-page-size [clrPageSizeOptions]="[5, 10, 25, 50,100]">Results per page</clr-dg-page-size>
-                        {{experiments.firstItem }} - {{experiments.lastItem }} of {{pagination.totalItems}} experiments
+                        {{experiments().firstItem }} - {{experiments().lastItem }} of {{pagination.totalItems}} experiments
                     </clr-dg-pagination>
                 </clr-dg-footer>
             </clr-datagrid>

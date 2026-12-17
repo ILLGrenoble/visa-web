@@ -1,21 +1,34 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {Plan} from '../../../core/graphql';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import {Plan} from '../../graphql';
 import gql from 'graphql-tag';
 import {delay, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {Apollo} from 'apollo-angular';
 import {Subject} from 'rxjs';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Title} from '@angular/platform-browser';
+import { CommonModule } from '@angular/common';
+import { CloudHeaderComponent, HeaderComponent } from '../../common';
+import {
+    ClarityIcons,
+    ClrButtonModule,
+    ClrDatagridModule,
+    ClrModalModule,
+    exclamationCircleIcon,
+    refreshIcon,
+} from '@clr/angular';
+import { PlanEditComponent } from '../plan-edit';
 
 @Component({
     selector: 'visa-admin-plans',
     templateUrl: './plans.component.html',
+    imports: [CommonModule, ClrModalModule, ClrDatagridModule, ClrButtonModule, PlanEditComponent, HeaderComponent, CloudHeaderComponent],
 })
 
 export class PlansComponent implements OnInit, OnDestroy {
 
+    readonly loading = signal<boolean>(false);
+
     private _plans: Plan[] = [];
-    private _loading: boolean;
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<void> = new Subject();
     private _multiCloudEnabled = false;
@@ -32,16 +45,13 @@ export class PlansComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService,
+                private readonly _toastrService: ToastrService,
                 private readonly _titleService: Title) {
+        ClarityIcons.addIcons(refreshIcon, exclamationCircleIcon);
     }
 
     get plans(): Plan[] {
         return this._plans;
-    }
-
-    get loading(): boolean {
-        return this._loading;
     }
 
     public onRefresh(): void {
@@ -59,7 +69,7 @@ export class PlansComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loading = true),
+                tap(() => this.loading.set(true)),
                 delay(250),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
@@ -98,7 +108,7 @@ export class PlansComponent implements OnInit, OnDestroy {
                     plans: data.plans,
                     cloudClients: data.cloudClients,
                 })),
-                tap(() => this._loading = false)
+                tap(() => this.loading.set(false))
             )
             .subscribe(({plans, cloudClients}) => {
                 this._plans = plans;
@@ -143,11 +153,11 @@ export class PlansComponent implements OnInit, OnDestroy {
             ).subscribe({
                 next: () => {
                     this._planToDelete = null;
-                    this._notifierService.notify('success', 'Successfully deleted plan');
+                    this._toastrService.success('Successfully deleted plan');
                     this._refresh$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }

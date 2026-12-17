@@ -18,7 +18,6 @@ import {
     DisplayAdapter,
     KeyboardAdapter,
     MouseAdapter,
-    MouseState,
     ScaleMode,
     VirtualDesktopManager
 } from '../services';
@@ -39,6 +38,7 @@ import {Touchscreen} from '../inputs';
             </div>
         </div>
     `,
+    standalone: false,
     // changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DisplayComponent implements OnDestroy, AfterViewInit, AfterViewChecked {
@@ -179,6 +179,9 @@ export class DisplayComponent implements OnDestroy, AfterViewInit, AfterViewChec
         } else if (scaleMode === ScaleMode.Optimal) {
             // Fill full screen
             return this.calculateOptimalDisplayScale(display);
+
+        } else {
+            return undefined;
         }
     }
 

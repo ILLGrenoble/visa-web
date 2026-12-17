@@ -1,13 +1,16 @@
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {Apollo} from 'apollo-angular';
-import {Experiment, Instance} from 'app/core/graphql';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {map, takeUntil} from 'rxjs/operators';
+import { CommonModule, DatePipe } from '@angular/common';
+import { ClrDatagridModule } from '@clr/angular';
+import { Experiment, Instance } from '../../graphql';
 
 @Component({
     selector: 'visa-admin-instance-experiments',
     templateUrl: './instance-experiments.component.html',
+    imports: [CommonModule, DatePipe,ClrDatagridModule],
 })
 export class InstanceExperimentsComponent implements OnInit, OnDestroy {
 

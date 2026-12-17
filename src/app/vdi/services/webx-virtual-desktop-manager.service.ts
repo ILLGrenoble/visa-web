@@ -131,7 +131,7 @@ export class WebXVirtualDesktopManager extends VirtualDesktopManager {
             const latency = endTime.getTime() - startTime.getTime();
             console.log(`${startTime.toISOString()}: Latency: ${latency} ms ${latency > 5000 ? '❗❗❗' : latency > 1000 ? '❗' : latency > 500 ? '⚠️' : ''}`);
 
-        } catch (e) {
+        } catch (e: any) {
             this._connectionTest = null;
             const endTime = new Date();
 

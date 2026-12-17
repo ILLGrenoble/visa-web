@@ -1,13 +1,15 @@
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {Apollo} from 'apollo-angular';
-import {CloudInstance, Instance} from 'app/core/graphql';
+import {CloudInstance, Instance} from '../../graphql';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {map, takeUntil} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-admin-instance-cloud-details',
     templateUrl: './instance-cloud-details.component.html',
+    imports: [CommonModule],
 })
 export class InstanceCloudDetailsComponent implements OnInit, OnDestroy {
 

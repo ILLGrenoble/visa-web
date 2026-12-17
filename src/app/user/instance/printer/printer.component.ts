@@ -1,18 +1,21 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
 import {environment} from "environments/environment";
 import {PrintJobAvailableEvent, PrintJobChunkEvent, VisaPrintService} from '@illgrenoble/visa-print-client';
 import {VirtualDesktopManager} from "@vdi";
 import {Instance} from "@core";
-import {Subscription} from "rxjs";
+import { BehaviorSubject, Subject, Subscription } from 'rxjs';
 import {MatDialog, MatDialogRef} from "@angular/material/dialog";
 import {PrintRequestComponent} from "./print-request";
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from "@openng/ngx-toastr";
 import {PrintDialogFailComponent} from "./print-dialog-fail";
+import { CommonModule, DecimalPipe, TitleCasePipe } from '@angular/common';
+import { ClarityIcons, ClrIcon, printerIcon } from '@clr/angular';
 
 @Component({
     selector: 'visa-printer',
     templateUrl: './printer.component.html',
     styleUrls: ['./printer.component.scss'],
+    imports: [CommonModule, DecimalPipe, TitleCasePipe, ClrIcon]
 })
 export class PrinterComponent implements OnInit, OnDestroy {
 
@@ -24,11 +27,11 @@ export class PrinterComponent implements OnInit, OnDestroy {
 
     private _managerState$: Subscription;
 
-    private _state: 'UNAVAILABLE' | 'CONNECTING' | 'ENABLED' | 'DISABLED' | 'RECEIVING_DATA' | 'ERROR' = 'UNAVAILABLE';
-    private _transferStates: {jobId: number; progress: number}[] = [];
     private _statusVisible = false;
 
     private _requestDialogs: MatDialogRef<PrintRequestComponent>[] = [];
+
+    readonly state = signal<'UNAVAILABLE' | 'CONNECTING' | 'ENABLED' | 'DISABLED' | 'RECEIVING_DATA' | 'ERROR'>('UNAVAILABLE');
 
     get manager(): VirtualDesktopManager {
         return this._manager;
@@ -48,21 +51,16 @@ export class PrinterComponent implements OnInit, OnDestroy {
         this._instance = value;
     }
 
-    get state(): 'UNAVAILABLE' | 'CONNECTING' | 'ENABLED' | 'DISABLED' | 'RECEIVING_DATA' | 'ERROR' {
-        return this._state;
-    }
-
     get statusVisible(): boolean {
         return this._statusVisible;
     }
 
-    get transferStates(): { jobId: number; progress: number }[] {
-        return this._transferStates;
-    }
+    readonly transferStates = signal<{ jobId: number; progress$: Subject<number> }[]>([]);
 
     constructor(private _printService: VisaPrintService,
-                private _notifierService: NotifierService,
+                private _toastr: ToastrService,
                 private _dialog: MatDialog) {
+        ClarityIcons.addIcons(printerIcon)
     }
 
     public ngOnInit(): void {
@@ -90,7 +88,7 @@ export class PrinterComponent implements OnInit, OnDestroy {
 
     public connectPrinter(): void {
         if (this.instance.membership.role === 'OWNER') {
-            this._state = 'CONNECTING';
+            this.state.set('CONNECTING');
             this._printService.connect({path: `${environment.paths.print}/${this.instance.id}`, token: this.instance.computeId}).subscribe(event => {
                 // console.log(event.type);
                 if (event.type === 'CONNECTING') {
@@ -102,29 +100,29 @@ export class PrinterComponent implements OnInit, OnDestroy {
                     }
 
                 } else if (event.type === 'PRINT_ENABLED') {
-                    this._state = 'ENABLED';
+                    this.state.set('ENABLED');
 
                 } else if (event.type === 'PRINT_DISABLED') {
-                    this._state = 'DISABLED';
+                    this.state.set('DISABLED');
 
                 } else if (event.type === 'ERROR') {
-                    this._state = 'ERROR';
+                    this.state.set('ERROR');
 
                 } else if (event.type === 'PRINT_JOB_CHUNK_RECEIVED') {
                     const data = event.data as PrintJobChunkEvent;
-                    const transferState = this._transferStates.find(state => state.jobId === event.jobId);
-                    transferState.progress = (100.0 * data.chunkId) / data.chunkCount;
+                    const transferState = this.transferStates().find(state => state.jobId === event.jobId);
+                    transferState.progress$.next((100.0 * data.chunkId) / data.chunkCount);
 
                 } else if (event.type === 'PRINT_JOB_TRANSFER_STARTED') {
-                    this._state = 'RECEIVING_DATA';
+                    this.state.set('RECEIVING_DATA');
                     if (!this._statusVisible) {
-                        this._notifierService.notify('success', `Print job ${event.jobId} is being received`);
+                        this._toastr.success(`Print job ${event.jobId} is being received`);
                     }
-                    this._transferStates.push({jobId: event.jobId, progress: 0.0});
+                    this.transferStates.set([...this.transferStates(), {jobId: event.jobId, progress$: new BehaviorSubject<number>(0.0)}]);
 
                 } else if (event.type === 'PRINT_JOB_TRANSFER_TERMINATED') {
-                    this._state = 'ENABLED';
-                    this._transferStates = this._transferStates.filter(state => state.jobId !== event.jobId);
+                    this.state.set('ENABLED');
+                    this.transferStates.set(this.transferStates().filter(state => state.jobId !== event.jobId));
 
                 } else if (event.type === 'PRINT_DIALOG_FAILED') {
                     const jobId = event.jobId;
@@ -148,13 +146,14 @@ export class PrinterComponent implements OnInit, OnDestroy {
                     this._requestDialogs = this._requestDialogs.filter(dialog => dialog.id !== id);
 
                 } else if (event.type === 'PRINT_JOB_AVAILABLE') {
-                    this._state = 'ENABLED';
+                    this.state.set('ENABLED');
 
                     const printJob = event.data as PrintJobAvailableEvent;
                     const id = `${event.connectionId}-${printJob.jobId}`;
                     const dialog = this._dialog.open(PrintRequestComponent, {
                         height: 'auto',
                         width: '480px',
+                        maxWidth: 'none',
                         id,
                         data: {jobId: printJob.jobId}
                     });

@@ -1,32 +1,42 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {Apollo} from 'apollo-angular';
-import {User} from 'app/core/graphql/types';
+import {User} from '../../graphql';
 import gql from 'graphql-tag';
-import {Subject} from 'rxjs';
-import {map, takeUntil} from 'rxjs/operators';
+import { forkJoin, Observable, Subject} from 'rxjs';
+import { filter, map, take, takeUntil } from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { HeaderComponent } from '../../common';
+import { UserEditComponent } from '../user-edit';
+import { ClarityIcons, ClrDatagridModule, ClrIcon, pencilIcon } from '@clr/angular';
+import { TabsModule } from '@shared';
+import { UserExperimentsComponent } from '../user-experiments';
+import { Store } from '@ngrx/store';
+import { ApplicationState, selectLoggedInUser, User as CoreUser } from '@core';
 
 @Component({
     selector: 'visa-admin-user',
     templateUrl: './user.component.html',
+    imports: [CommonModule, HeaderComponent, UserEditComponent, RouterLink, ClrDatagridModule, ClrIcon, TabsModule, UserExperimentsComponent],
 })
 export class UserComponent implements OnInit, OnDestroy {
 
-    private _user: User;
+    readonly user = signal<User>(null);
+    private _user$: Observable<CoreUser>;
+    private _connectedUser: CoreUser;
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _modalData$ = new Subject<{ user: User }>();
+    private _modalData$ = new Subject<{ user: User, connectedUserId: string }>();
 
-    public get user(): User {
-        return this._user;
-    }
-
-    get modalData$(): Subject<{ user: User }> {
+    get modalData$(): Subject<{ user: User, connectedUserId: string }> {
         return this._modalData$;
     }
 
     constructor(private apollo: Apollo,
-                private route: ActivatedRoute) {
+                private route: ActivatedRoute,
+                store: Store<ApplicationState>) {
+        this._user$ = store.select(selectLoggedInUser).pipe(filter(user => !!user), take(1));
+        ClarityIcons.addIcons(pencilIcon)
     }
 
     public ngOnInit(): void {
@@ -39,13 +49,15 @@ export class UserComponent implements OnInit, OnDestroy {
     }
 
     public handleEdit(): void {
-        this.modalData$.next({user: this._user});
+        this.modalData$.next({user: this.user(), connectedUserId: this._connectedUser.id});
     }
 
     public refresh(): void {
         const id = this.route.snapshot.params.id;
-        this.apollo.query<any>({
-            query: gql`
+        forkJoin({
+            connectedUser: this._user$,
+            user: this.apollo.query<any>({
+                query: gql`
                 query User($id: String!) {
                     user(id: $id) {
                         id
@@ -84,16 +96,18 @@ export class UserComponent implements OnInit, OnDestroy {
                     }
                 }
                 `,
-            variables: {
-                id,
-            },
-        })
-            .pipe(
-                map(({data}) => data.user),
-                takeUntil(this._destroy$)
-            ).subscribe((data) => {
-                this._user = data;
-            });
+                variables: {
+                    id,
+                },
+            })
+                .pipe(
+                    map(({data}) => data.user),
+                    takeUntil(this._destroy$)
+                )
+        }).subscribe(({user, connectedUser}) => {
+            this.user.set(user);
+            this._connectedUser = connectedUser;
+        });
     }
 
     public onUserSaved(): void {

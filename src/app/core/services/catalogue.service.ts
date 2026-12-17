@@ -7,7 +7,9 @@ import {ImagePlans, Plan} from '../models';
 import {ObjectMapperService} from './object-mapper.service';
 import {Response} from "./visa-response";
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class CatalogueService {
     constructor(private http: HttpClient,
                 private objectMapper: ObjectMapperService) {

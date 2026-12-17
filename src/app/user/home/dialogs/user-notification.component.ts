@@ -1,11 +1,17 @@
 import {Component, EventEmitter, Inject, OnInit} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import {
+    MAT_DIALOG_DATA,
+    MatDialogModule,
+    MatDialogRef,
+} from '@angular/material/dialog';
 import {SystemNotification} from "@core";
 import {filter} from "rxjs/operators";
+import { MarkdownComponent } from 'ngx-markdown';
 
 @Component({
     selector: 'visa-user-notification-dialog',
     templateUrl: 'user-notification.component.html',
+    imports: [MarkdownComponent, MatDialogModule],
 })
 export class UserNotificationDialog implements OnInit {
 

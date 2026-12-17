@@ -1,21 +1,35 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {
+    Component,
+    EventEmitter,
+    Input,
+    model,
+    OnDestroy,
+    OnInit,
+    Output,
+    signal,
+} from '@angular/core';
 import {
     ApplicationCredential, ApplicationCredentialDetail,
     ApplicationCredentialInput,
-} from '../../../core/graphql';
-import {filter, map, takeUntil} from 'rxjs/operators';
+} from '../../graphql';
+import {takeUntil} from 'rxjs/operators';
 import {Subject} from "rxjs";
 import gql from "graphql-tag";
 import {Apollo} from "apollo-angular";
-import {NotifierService} from "angular-notifier";
-import {error} from "@angular/compiler-cli/src/transformers/util";
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { ClrInputModule, ClrModalModule } from '@clr/angular';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-admin-application-credential-edit',
     styleUrls: ['./application-credential-edit.component.scss'],
     templateUrl: './application-credential-edit.component.html',
+    imports: [CommonModule, FormsModule, ClrModalModule, ClrInputModule],
 })
 export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
+
+    readonly showEditModal = model<boolean>();
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _applicationCredentialInput: ApplicationCredentialInput = {
@@ -25,17 +39,7 @@ export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
 
     private _applicationCredentialId: number;
     private _modalData$: Subject<{applicationCredential: ApplicationCredentialDetail}>;
-    private _showEditModal = false;
     private _onSave$: EventEmitter<ApplicationCredential> = new EventEmitter<ApplicationCredential>();
-
-
-    get showEditModal(): boolean {
-        return this._showEditModal;
-    }
-
-    set showEditModal(value: boolean) {
-        this._showEditModal = value;
-    }
 
     @Input()
     set modalData$(value: Subject<{ applicationCredential: ApplicationCredentialDetail }>) {
@@ -56,7 +60,7 @@ export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
     }
 
     public ngOnInit(): void {
@@ -79,7 +83,7 @@ export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
                     name: null,
                 };
             }
-            this._showEditModal = true;
+            this.showEditModal.set(true);
         });
     }
 
@@ -89,7 +93,7 @@ export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
     }
 
     public onCancel(): void {
-        this._showEditModal = false;
+        this.showEditModal.set(false);
     }
 
     public submit(): void {
@@ -105,12 +109,12 @@ export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
                 variables: {id: this._applicationCredentialId, input: this._applicationCredentialInput},
             }).subscribe({
                 next: () => {
-                    this._showEditModal = false;
-                    this._notifierService.notify('success', 'Application Credentials updated');
+                    this.showEditModal.set(false);
+                    this._toastrService.success('Application Credentials updated');
                     this._onSave$.next(null);
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
 
@@ -129,12 +133,12 @@ export class ApplicationCredentialEditComponent implements OnInit, OnDestroy {
                 variables: {input: this._applicationCredentialInput},
             }).subscribe({
                 next: (data: any) => {
-                    this._showEditModal = false;
-                    this._notifierService.notify('success', 'Application Credentials created');
+                    this.showEditModal.set(false);
+                    this._toastrService.success('Application Credentials created');
                     this._onSave$.next(data.data.createApplicationCredential);
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }

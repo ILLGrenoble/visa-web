@@ -1,12 +1,26 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
-import {SystemNotificationInput} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
-import * as moment from 'moment';
+import {SystemNotificationInput} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
+import moment from 'moment';
 import {Title} from '@angular/platform-browser';
 import {Subject} from "rxjs";
 import {map, takeUntil} from "rxjs/operators";
+import { HeaderComponent, SettingsHeaderComponent } from '../../common';
+import { CommonModule } from '@angular/common';
+import {
+    ClarityIcons,
+    ClarityModule,
+    ClrIcon,
+    ClrModalModule,
+    ClrTextareaModule,
+    exclamationCircleIcon,
+    exclamationTriangleIcon,
+    infoStandardIcon,
+    trashIcon,
+} from '@clr/angular';
+import { FormsModule } from '@angular/forms';
 
 interface SystemNotificationHolder {
     id: number,
@@ -22,10 +36,11 @@ interface SystemNotificationHolder {
     selector: 'visa-admin-notifications',
     styleUrls: ['./notifications.component.scss'],
     templateUrl: './notifications.component.html',
+    imports: [CommonModule, FormsModule, ClrIcon, ClrModalModule, ClrTextareaModule, ClarityModule, HeaderComponent, SettingsHeaderComponent],
 })
 export class NotificationsComponent implements OnInit, OnDestroy {
 
-    public notifications: SystemNotificationHolder[];
+    readonly notifications = signal<SystemNotificationHolder[]>(null);
     private activeNotification: SystemNotificationHolder;
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
@@ -45,8 +60,9 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     }
 
     constructor(private apollo: Apollo,
-                private notifierService: NotifierService,
+                private toastrService: ToastrService,
                 private titleService: Title) {
+        ClarityIcons.addIcons(infoStandardIcon, exclamationCircleIcon, exclamationTriangleIcon, trashIcon)
     }
 
     public ngOnInit(): void {
@@ -60,15 +76,18 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     }
 
     public addRow(): void {
-        this.notifications.push({
-            id: null,
-            message: '',
-            level: 'INFO',
-            type: 'BANNER',
-            activatedAt: null,
-            activated: false,
-            originalText: '',
-        } as SystemNotificationHolder);
+        this.notifications.update((notifications) => {
+            notifications.push({
+                id: null,
+                message: '',
+                level: 'INFO',
+                type: 'BANNER',
+                activatedAt: null,
+                activated: false,
+                originalText: '',
+            } as SystemNotificationHolder);
+            return notifications;
+        });
     }
 
     public toggleActivated(notification: SystemNotificationHolder): void {
@@ -117,7 +136,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
             this._notificationToDelete = notification;
 
         } else {
-            this.notifications = this.notifications.filter(aNotification => aNotification !== notification);
+            this.notifications.update(notifications => notifications.filter(aNotification => aNotification !== notification));
         }
     }
 
@@ -136,11 +155,11 @@ export class NotificationsComponent implements OnInit, OnDestroy {
             })).subscribe({
                 next: () => {
                     this._notificationToDelete = null;
-                    this.notifierService.notify('success','The system notification has been deleted');
+                    this.toastrService.success('The system notification has been deleted');
                     this.load();
                 },
                 error: (error) => {
-                    this.notifierService.notify('error',error);
+                    this.toastrService.error(error);
                 }
             });
     }
@@ -168,7 +187,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
                     }));
                 })
             ).subscribe(notifications => {
-                this.notifications = notifications;
+                this.notifications.set(notifications);
             });
     }
 
@@ -195,11 +214,11 @@ export class NotificationsComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$),
         ).subscribe({
             next: () => {
-                this.notifierService.notify('success','The system notification has been created');
+                this.toastrService.success('The system notification has been created');
                 this.load();
             },
             error: (error) => {
-                this.notifierService.notify('error', error);
+                this.toastrService.error(error);
             }
         });
     }
@@ -217,11 +236,11 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         ).subscribe({
             next: () => {
                 this._notificationToUpdate = null;
-                this.notifierService.notify('success','The system notification has been updated');
+                this.toastrService.success('The system notification has been updated');
                 this.load();
             },
             error: (error) => {
-                this.notifierService.notify('error', error);
+                this.toastrService.error(error);
             }
         });
     }

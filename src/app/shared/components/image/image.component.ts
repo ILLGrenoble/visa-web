@@ -3,12 +3,14 @@ import {Component, Input, OnDestroy, OnInit, ViewEncapsulation} from '@angular/c
 import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {Observable, Subject, timer} from 'rxjs';
 import {switchMap, takeUntil} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-image',
     template: `<img *ngIf="src" [src]="src"/>`,
     encapsulation: ViewEncapsulation.None,
     styles: ['img { max-width: 100%; max-height: 100%; display: block; object-fit: contain }'],
+    imports: [CommonModule],
 })
 export class ImageComponent implements OnInit, OnDestroy {
 

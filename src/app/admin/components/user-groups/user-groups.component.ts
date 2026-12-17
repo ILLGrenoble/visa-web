@@ -1,25 +1,44 @@
-import {Component, EventEmitter, OnDestroy, OnInit, Output, ViewEncapsulation} from '@angular/core';
+import {
+    Component,
+    EventEmitter,
+    OnDestroy,
+    OnInit,
+    Output,
+    signal,
+    ViewEncapsulation,
+} from '@angular/core';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {delay, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {Subject} from 'rxjs';
-import {Role} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
+import {Role} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { UserGroupEditComponent } from '../user-group-edit';
+import {
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrModalModule,
+    exclamationCircleIcon,
+    pencilIcon,
+    trashIcon,
+} from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-user-groups',
     templateUrl: './user-groups.component.html',
     encapsulation: ViewEncapsulation.None,
-    styleUrls: ['./user-groups.component.scss']
+    styleUrls: ['./user-groups.component.scss'],
+    imports: [CommonModule, ClrModalModule, ClrDatagridModule, UserGroupEditComponent],
 })
 
 export class UserGroupsComponent implements OnInit, OnDestroy {
 
+    readonly loading = signal<boolean>(false);
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<void> = new Subject();
     private _onChange: EventEmitter<void> = new EventEmitter();
 
-    private _loading: boolean;
     private _userGroups: Role[] = [];
 
     private _modalData$ = new Subject<{ role: Role }>();
@@ -32,10 +51,6 @@ export class UserGroupsComponent implements OnInit, OnDestroy {
 
     get userGroups(): Role[] {
         return this._userGroups;
-    }
-
-    get loading(): boolean {
-        return this._loading;
     }
 
     get modalData$(): Subject<{ role: Role }> {
@@ -51,7 +66,8 @@ export class UserGroupsComponent implements OnInit, OnDestroy {
     }
 
     constructor(private _apollo: Apollo,
-                private _notifierService: NotifierService) {
+                private _toastrService: ToastrService) {
+        ClarityIcons.addIcons(trashIcon, pencilIcon, exclamationCircleIcon)
     }
 
     public ngOnInit(): void {
@@ -59,8 +75,7 @@ export class UserGroupsComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loading = true),
-                delay(500),
+                tap(() => this.loading.set(true)),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
                       query {
@@ -73,7 +88,7 @@ export class UserGroupsComponent implements OnInit, OnDestroy {
                     `
                 })),
                 map(({data}) => ({groups: data.groups})),
-                tap(() => this._loading = false)
+                tap(() => this.loading.set(false))
             )
             .subscribe(({groups}) => {
                 this._userGroups = groups || [];
@@ -105,7 +120,7 @@ export class UserGroupsComponent implements OnInit, OnDestroy {
                 id: this._groupToDelete.id
             },
             }).subscribe(() => {
-                this._notifierService.notify('success', 'Successfully deleted user group');
+                this._toastrService.success('Successfully deleted user group');
                 this._groupToDelete = null;
                 this._refresh$.next();
                 this._onChange.emit();

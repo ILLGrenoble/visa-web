@@ -1,3 +1,5 @@
+@use "sass:color";
+
 .section-title {
     h3 {
         font-size: 0.8rem;
@@ -86,7 +88,7 @@ h2 {
             color: inherit;
 
             &--selected {
-                background-color: lighten($primary-color, 62%);
+                background-color: color.adjust($primary-color, $lightness: 62%);
             }
 
             background: #fff;
@@ -121,21 +123,6 @@ h2 {
 .screen-resolution-select {
     width: 260px;
     margin: 10px 0;
-}
-
-.protocol-details {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-
-
-    .protocol-name {
-        font-weight: 500;
-        width: 90px;
-    }
-    .protocol-description {
-        font-weight: 300;
-    }
 }
 
 .resolution-text {

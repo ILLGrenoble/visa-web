@@ -5,7 +5,7 @@
         </h3>
     </div>
     <div class="admin-box-body">
-        <table class="admin-box-table" *ngIf="data.length > 0 && !loading">
+        <table class="admin-box-table" *ngIf="data().length > 0 && !loading()">
             <thead>
             <tr>
                 <th>Instance</th>
@@ -16,7 +16,7 @@
                 <th>Time connected</th>
             </tr>
             </thead>
-            <tbody *ngFor="let jupyterSession of data">
+            <tbody *ngFor="let jupyterSession of data()">
             <tr>
                 <td>
                     <a [routerLink]="['/admin/compute/instances',jupyterSession.instance.id]">
@@ -25,7 +25,7 @@
                 </td>
                 <td>{{jupyterSession.user.fullName}}</td>
                 <td>{{jupyterSession.user.affiliation ? jupyterSession.user.affiliation.name : 'No affiliation'}}</td>
-                <td>{{jupyterSession.kernelCount}}</td>
+                <td>{{jupyterSession['kernelCount']}}</td>
                 <td>
                     <clr-tooltip>
                         <span clrTooltipTrigger>{{ jupyterSession.createdAt | timeDuration:'date' }}</span>
@@ -34,16 +34,16 @@
                         </clr-tooltip-content>
                     </clr-tooltip>
                 </td>
-                <td>{{jupyterSession.duration| timeConversion}}</td>
+                <td>{{jupyterSession.duration| timeDuration: 's'}}</td>
             </tr>
             </tbody>
         </table>
-        <div class="admin-box-blankslate" *ngIf="data.length === 0 && !loading">
+        <div class="admin-box-blankslate" *ngIf="data().length === 0 && !loading()">
             <div class="title">
                 <h3>There are no active Jupyter sessions</h3>
             </div>
         </div>
-        <div class="admin-box-blankslate" *ngIf="loading">
+        <div class="admin-box-blankslate" *ngIf="loading()">
             <div class="title">
                 <h3>Loading latest Jupyter sessions....</h3>
             </div>

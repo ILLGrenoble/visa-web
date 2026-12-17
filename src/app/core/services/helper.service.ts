@@ -5,7 +5,9 @@ import {map} from 'rxjs/operators';
 import {Observable} from "rxjs";
 import {Response} from "./visa-response";
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class HelperService {
 
     constructor(private http: HttpClient) {

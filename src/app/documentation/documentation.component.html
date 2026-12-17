@@ -24,12 +24,12 @@
             </div>
 
             <div class="documentation-layout">
-                <div class="documentation-card" *ngFor="let section of sections">
+                <div class="documentation-card" *ngFor="let section of sections()">
                     <img [src]="section.icon" alt="{{ section.title }}" />
                     <h2>{{ section.title }}</h2>
                     <p>{{ section.description }}</p>
                     <ul>
-                        <li *ngFor="let item of section.items">
+                        <li *ngFor="let item of section.items" class="documentation-card__item">
                             <a [routerLink]="['/help',  section.path, item.path]">{{ item.title }}</a>
                         </li>
                     </ul>

@@ -1,6 +1,5 @@
 import {JsonObject, JsonProperty} from 'json2typescript';
 import {Protocol} from './protocol.model';
-import {protocol} from "socket.io-client";
 
 @JsonObject('Image')
 export class Image {

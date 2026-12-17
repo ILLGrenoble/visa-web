@@ -5,13 +5,16 @@ import {
     DevicePoolInput,
     DevicePool,
     Hypervisor,
-} from '../../../core/graphql';
-import {FormControl, FormGroup, Validators} from '@angular/forms';
+} from '../../graphql';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {map, takeUntil} from 'rxjs/operators';
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { ClrInputModule, ClrModalModule, ClrNumberInputModule, ClrSelectModule, ClrTooltipModule } from '@clr/angular';
+import { CloudDevicePipe } from '../../common';
 
 type ResourceClass = {name: string, total: number, title: string, placeholder: string};
 
@@ -19,6 +22,7 @@ type ResourceClass = {name: string, total: number, title: string, placeholder: s
     selector: 'visa-admin-device-pool-edit',
     templateUrl: './device-pool-edit.component.html',
     styleUrls: ['./device-pool-edit.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, ClrNumberInputModule, ClrModalModule, ClrInputModule, ClrSelectModule, ClrTooltipModule, CloudDevicePipe],
 })
 export class DevicePoolEditComponent implements OnInit, OnDestroy {
 
@@ -109,7 +113,7 @@ export class DevicePoolEditComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
         this._form = new FormGroup({
             name: new FormControl(null, Validators.required),
             description: new FormControl(null),
@@ -337,12 +341,12 @@ export class DevicePoolEditComponent implements OnInit, OnDestroy {
                 takeUntil(this._destroy$)
             ).subscribe({
                 next: () => {
-                    this._notifierService.notify('success', 'Device Pool saved');
+                    this._toastrService.success('Device Pool saved');
                     this._showEditModal = false;
                     this._onSave$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
 
@@ -364,12 +368,12 @@ export class DevicePoolEditComponent implements OnInit, OnDestroy {
                 takeUntil(this._destroy$),
             ).subscribe({
                 next: () => {
-                    this._notifierService.notify('success', 'Device Pool created');
+                    this._toastrService.success('Device Pool created');
                     this._showEditModal = false;
                     this._onSave$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
 

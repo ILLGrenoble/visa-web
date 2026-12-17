@@ -32,9 +32,8 @@
     </div>
 
     <div class="availability-chart-holder">
-        <highcharts-chart [options]="chartData.options"
-                          [Highcharts]="highcharts"
-                          [callbackFunction]="chartCallback"
+        <highcharts-chart [options]="chartData().options"
+                          (chartInstance)="chartCallback($event)"
                           class="availability-chart">
         </highcharts-chart>
     </div>

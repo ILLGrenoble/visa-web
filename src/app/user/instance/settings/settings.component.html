@@ -6,18 +6,12 @@
         <clr-tab>
             <button clrTabLink>Stats</button>
             <clr-tab-content>
-                <visa-instance-stats [totalDataReceived]="totalDataReceived$ | async"
-                                     [dataReceivedRate]="dataReceivedRate$ | async"
-                                     [timeElapsed]="timeElapsed$ | async"
+                <visa-instance-stats [totalDataReceived]="(vdiStats$ | async).totalDataReceived"
+                                     [dataReceivedRate]="(vdiStats$ | async).dataReceivedRate"
+                                     [timeElapsed]="(vdiStats$ | async).timeElapsed"
                                      [manager]="manager"
                                      [isAdmin]="isAdmin"
                                      (close)="handleClose()"></visa-instance-stats>
-            </clr-tab-content>
-        </clr-tab>
-        <clr-tab>
-            <button clrTabLink>Keyboard shortcuts</button>
-            <clr-tab-content id="keyboard-shortcuts">
-                <visa-instance-keyboard-shortcuts (close)="handleClose()"></visa-instance-keyboard-shortcuts>
             </clr-tab-content>
         </clr-tab>
     </clr-tabs>

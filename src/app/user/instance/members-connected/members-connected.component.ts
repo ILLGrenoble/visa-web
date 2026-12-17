@@ -1,16 +1,18 @@
-import {Component, Inject} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { Component, Inject, signal } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import {Instance, User} from '@core';
 import {filter} from "rxjs/operators";
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-instance-members-connected-dialog',
     styleUrls: ['./members-connected.component.scss'],
     templateUrl: './members-connected.component.html',
+    imports: [CommonModule, MatDialogModule],
 })
 export class MembersConnectedComponent {
 
-    private _users = [];
+    readonly users = signal([]);
     private _user: User;
     private _instance: Instance;
 
@@ -31,21 +33,13 @@ export class MembersConnectedComponent {
         this._user = value;
     }
 
-    get users(): any[] {
-        return this._users;
-    }
-
-    set users(value: any[]) {
-        this._users = value;
-    }
-
     constructor(private dialogRef: MatDialogRef<MembersConnectedComponent>,
                 @Inject(MAT_DIALOG_DATA) private data: any) {
         this._instance = data.instance;
         this._eventEmitter = data.eventEmitter;
         this._user = data.user;
         data.users$.subscribe((users) => {
-            this.users = users;
+            this.users.set(users);
         });
 
         this.dialogRef.keydownEvents().pipe(filter(event => event.key === 'Escape')).subscribe(() => this.dialogRef.close());

@@ -1,4 +1,5 @@
 import {Component, ElementRef, HostListener, Input, ViewEncapsulation} from '@angular/core';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-dropdown-menu',
@@ -16,6 +17,7 @@ import {Component, ElementRef, HostListener, Input, ViewEncapsulation} from '@an
     `,
     styleUrls: ['./dropdown-menu.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    standalone: false,
 })
 export class DropdownMenuComponent {
 

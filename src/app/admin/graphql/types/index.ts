@@ -115,6 +115,9 @@ export type Experiment = {
     id: Scalars['String'];
     instrument: Instrument;
     proposal: Proposal;
+    title: Scalars['String'];
+    startDate: Scalars['String'];
+    endDate: Scalars['String'];
 };
 
 export type ExperimentConnection = {
@@ -290,6 +293,7 @@ export type Instance = {
     activeSessions?: Maybe<Array<Maybe<InstanceDesktopSession>>>;
     owner?: Maybe<User>;
     username: Scalars['String'];
+    keyboardLayout: Scalars['String'];
     attributes: Maybe<Array<Maybe<InstanceAttribute>>>;
     cloudClient?: Maybe<CloudClient>;
     vdiProtocol: ImageProtocol;
@@ -497,6 +501,7 @@ export type BookingToken = {
     flavour: Flavour;
     owner?: Maybe<User>;
     instance?: Maybe<Instance>;
+    bookingRequest: BookingRequest;
 };
 
 export type Mutation = {

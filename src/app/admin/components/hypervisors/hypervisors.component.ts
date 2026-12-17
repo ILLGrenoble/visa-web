@@ -1,17 +1,26 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {BehaviorSubject, interval, Observable, Subject, timer} from 'rxjs';
 import gql from 'graphql-tag';
 import {Apollo} from 'apollo-angular';
 import {delay, filter, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {Title} from '@angular/platform-browser';
-import {Hypervisor, DevicePool, Flavour, CloudClient, Instance} from '../../../core/graphql';
+import {Hypervisor, DevicePool, Flavour, CloudClient, Instance} from '../../graphql';
+import { CloudHeaderComponent, HeaderComponent } from '../../common';
+import { CommonModule } from '@angular/common';
+import { ClrSelectModule, ClrSpinnerModule } from '@clr/angular';
+import { ServerMigrateDialogComponent } from './server-migrate-dialog.component';
+import { HypervisorComponent } from './hypervisor.component';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-admin-hypervisors',
     templateUrl: './hypervisors.component.html',
     styleUrls: ['./hypervisors.component.scss'],
+    imports: [CommonModule, FormsModule, ClrSpinnerModule, ClrSelectModule, HypervisorComponent, ServerMigrateDialogComponent, HeaderComponent, CloudHeaderComponent]
 })
 export class HypervisorsComponent implements OnInit, OnDestroy {
+
+    readonly loading = signal<boolean>(false);
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<void> = new Subject();
@@ -20,22 +29,17 @@ export class HypervisorsComponent implements OnInit, OnDestroy {
     private _cloudClients: CloudClient[] = [];
     private _devicePools: DevicePool[] = [];
     private _flavours: Flavour[] = [];
-    private _loading: boolean;
     private _multiCloudEnabled = false;
     private _selectedCloudClient$: BehaviorSubject<CloudClient> = new BehaviorSubject<CloudClient>(null);
     private _selectedHypervisor$: BehaviorSubject<Hypervisor> = new BehaviorSubject<Hypervisor>(null);
-    private _draggable: {instance: Instance, hypervisor: Hypervisor};
-    private _migrationData$: Subject<{instance: Instance, source: Hypervisor, target: Hypervisor}> = new Subject();
+    private _draggable: {instance: Instance, hypervisor: Hypervisor, callback: (instance: Instance) => void};
+    private _migrationData$: Subject<{instance: Instance, source: Hypervisor, target: Hypervisor, callback: (instance: Instance) => void}> = new Subject();
     private _targetHypervisors: Hypervisor[];
     private _reloadAllocations$: Subject<void> = new Subject();
 
 
     constructor(private readonly _apollo: Apollo,
                 private readonly _titleService: Title) {
-    }
-
-    get loading(): boolean {
-        return this._loading;
     }
 
     get hypervisors(): Hypervisor[] {
@@ -70,15 +74,15 @@ export class HypervisorsComponent implements OnInit, OnDestroy {
         return this._selectedHypervisor$;
     }
 
-    get draggable(): { instance: Instance; hypervisor: Hypervisor } {
+    get draggable(): { instance: Instance; hypervisor: Hypervisor, callback: (instance: Instance) => void } {
         return this._draggable;
     }
 
-    set draggable(value: { instance: Instance; hypervisor: Hypervisor }) {
+    set draggable(value: { instance: Instance; hypervisor: Hypervisor, callback: (instance: Instance) => void }) {
         this._draggable = value;
     }
 
-    get migrationData$(): Subject<{ instance: Instance; source: Hypervisor; target: Hypervisor }> {
+    get migrationData$(): Subject<{ instance: Instance; source: Hypervisor; target: Hypervisor, callback: (instance: Instance) => void }> {
         return this._migrationData$;
     }
 
@@ -96,7 +100,7 @@ export class HypervisorsComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loading = true),
+                tap(() => this.loading.set(true)),
                 delay(250),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
@@ -146,7 +150,7 @@ export class HypervisorsComponent implements OnInit, OnDestroy {
                     `
                 })),
                 map(({data}) => ({hypervisors: data.hypervisors, cloudClients: data.cloudClients, devicePools: data.devicePools, flavours: data.flavours})),
-                tap(() => this._loading = false)
+                tap(() => this.loading.set(false))
             )
             .subscribe(({hypervisors, cloudClients, devicePools, flavours}) => {
                 this._allHypervisors = hypervisors;
@@ -192,12 +196,16 @@ export class HypervisorsComponent implements OnInit, OnDestroy {
         this._refresh$.next();
     }
 
-    public onMigrateRequest(data: {instance: Instance, source: Hypervisor, target: Hypervisor}): void {
+    public onMigrateRequest(data: {instance: Instance, source: Hypervisor, target: Hypervisor, callback: (instance: Instance) => void}): void {
         this._migrationData$.next(data);
     }
 
-    public onMigrateDialogClosed(instance: Instance): void {
+    public onMigrateDialogClosed(event: {instance: Instance, callback: (instance: Instance) => void}): void {
+        const {instance, callback} = event;
         if (instance) {
+            if (callback) {
+                callback(instance);
+            }
             timer(15000).pipe(
                 takeUntil(this._destroy$),
             ).subscribe(() => {

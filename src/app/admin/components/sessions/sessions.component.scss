@@ -10,6 +10,7 @@
     display: flex;
     flex-direction: column;
     justify-content: stretch;
+
     &:hover {
         text-decoration: none;
     }
@@ -29,6 +30,8 @@
         font-size: 12px;
         background: #fff;
         color: #111;
+        --clr-link-visited-color: #111;
+        --clr-link-visited-color-hover: #111;
         padding: 6px 6px 3px 6px;
         justify-content: space-between;
         &__content {

@@ -1,42 +1,33 @@
-import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {AccountService, AnalyticsService, Instance} from '@core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {environment} from 'environments/environment';
-import {switchMap, takeUntil, takeWhile} from "rxjs/operators";
+import {takeUntil} from "rxjs/operators";
 import {Subject, timer} from "rxjs";
+import { SanitizerPipe } from '@shared';
+import { ClarityIcons, ClrIcon, errorStandardIcon } from '@clr/angular';
+import { CommonModule } from '@angular/common';
 
 @Component({
     styleUrls: ['./jupyter.component.scss'],
     templateUrl: './jupyter.component.html',
+    imports: [CommonModule, SanitizerPipe, ClrIcon],
 })
 export class JupyterComponent implements OnInit, OnDestroy {
 
     @ViewChild('jupyter_iframe') jupyterIframe: ElementRef;
 
-    private _instance: Instance;
-    private _error: string = null;
-    private _jupyterUrl: string = null;
+    readonly instance = signal<Instance>(null);
+    readonly error = signal<string>(null);
+    readonly jupyterUrl = signal<string>(null);
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    get instance(): Instance {
-        return this._instance;
-    }
-
-    get error(): string {
-        return this._error;
-    }
-
-    get jupyterUrl(): string {
-        return this._jupyterUrl;
-    }
-
     constructor(private route: ActivatedRoute,
-                private router: Router,
                 private accountService: AccountService,
                 private analyticsService: AnalyticsService,
                 private titleService: Title) {
-
+        ClarityIcons.addIcons(errorStandardIcon);
     }
 
     public ngOnInit(): void {
@@ -61,14 +52,14 @@ export class JupyterComponent implements OnInit, OnDestroy {
             const title = `${instance.name} (${instance.id}) | Jupyter | VISA`;
             this.titleService.setTitle(title);
             this.analyticsService.trackPageView(title);
-            this._instance = instance;
+            this.instance.set(instance);
 
             const baseUrl = environment.paths.jupyter;
-            this._jupyterUrl = `${baseUrl}/${instance.id}/lab`;
+            this.jupyterUrl.set(`${baseUrl}/${instance.id}/lab`);
 
         } else {
-            this._instance = null;
-            this._jupyterUrl = null;
+            this.instance.set(null);
+            this.jupyterUrl.set(null);
         }
     }
 
@@ -78,10 +69,10 @@ export class JupyterComponent implements OnInit, OnDestroy {
     }
 
     private verifyInstance(): void {
-        if (!this._instance) {
+        if (!this.instance()) {
             return;
         }
-        this.updateInstance(this._instance.uid);
+        this.updateInstance(this.instance().uid);
     }
 
     private updateInstance(uid: string): void {
@@ -92,10 +83,10 @@ export class JupyterComponent implements OnInit, OnDestroy {
             error: (error) => {
                 this.setInstance(null);
                 if (error.status === 404) {
-                    this._error = 'The requested instance does not exist';
+                    this.error.set('The requested instance does not exist');
 
                 } else {
-                    this._error = 'Failed to connect to the instance';
+                    this.error.set('Failed to connect to the instance');
                 }
             }
         });

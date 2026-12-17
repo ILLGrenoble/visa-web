@@ -1,12 +1,16 @@
 import {Component, Input, Output, ViewEncapsulation} from '@angular/core';
-import {BookingToken, CustomFlavour, Flavour, ImagePlans, Plan} from '@core';
-import {BehaviorSubject, config} from 'rxjs';
+import {BookingToken, CustomFlavour, Flavour, ImagePlans} from '@core';
+import {BehaviorSubject} from 'rxjs';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ClarityModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-instance-flavour-select',
     templateUrl: './instance-flavour-select.component.html',
     styleUrls: ['./instance-flavour-select.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    imports: [CommonModule, FormsModule, ClarityModule]
 })
 export class InstanceFlavourSelectComponent {
 

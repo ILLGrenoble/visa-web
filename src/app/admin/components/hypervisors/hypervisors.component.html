@@ -2,7 +2,7 @@
 <visa-cloud-admin-header></visa-cloud-admin-header>
 
 
-<div class="hypervisors-spinner-outer" [hidden]="!loading">
+<div class="hypervisors-spinner-outer" [hidden]="!loading()">
     <div class="hypervisors-spinner">
         <clr-spinner></clr-spinner>
     </div>
@@ -12,7 +12,7 @@
                                   (onClose$)="onMigrateDialogClosed($event)"
                                   [hypervisors]="targetHypervisors"></visa-admin-server-migrate-dialog>
 
-<div *ngIf="!loading" class="hypervisors-overview">
+<div *ngIf="!loading()" class="hypervisors-overview">
     <div class="admin-container hypervisors-main">
         <div class="admin-container--main">
 

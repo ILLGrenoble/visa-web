@@ -10,26 +10,21 @@
             <input type="checkbox" clrCheckbox (change)="onColumn('vdiProtocol')" [checked]="columnsState.vdiProtocol"/>
             <label>VDI Protocol</label>
         </clr-checkbox-wrapper>
+        <clr-checkbox-wrapper *ngIf="multiCloudEnabled()">
+            <input type="checkbox" clrCheckbox (change)="onColumn('cloudClient')" [checked]="columnsState.cloudClient"/>
+            <label>Cloud Provider</label>
+        </clr-checkbox-wrapper>
         <clr-checkbox-wrapper>
             <input type="checkbox" clrCheckbox (change)="onColumn('image')" [checked]="columnsState.image"/>
             <label>Image</label>
-        </clr-checkbox-wrapper>
-        <clr-checkbox-wrapper *ngIf="multiCloudEnabled">
-            <input type="checkbox" clrCheckbox (change)="onColumn('cloudClient')" [checked]="columnsState.cloudClient"/>
-            <label>Cloud Provider</label>
         </clr-checkbox-wrapper>
         <clr-checkbox-wrapper>
             <input type="checkbox" clrCheckbox (change)="onColumn('flavour')" [checked]="columnsState.flavour"/>
             <label>Flavour</label>
         </clr-checkbox-wrapper>
-        <clr-checkbox-wrapper *ngIf="data?.devicePools.length > 0">
+        <clr-checkbox-wrapper *ngIf="data()?.devicePools.length > 0">
             <input type="checkbox" clrCheckbox (change)="onColumn('devices')" [checked]="columnsState.devices"/>
             <label>Devices</label>
-        </clr-checkbox-wrapper>
-        <clr-checkbox-wrapper>
-            <input type="checkbox" clrCheckbox (change)="onColumn('terminationDate')"
-                   [checked]="columnsState.terminationDate"/>
-            <label>Termination date</label>
         </clr-checkbox-wrapper>
     </div>
 </div>
@@ -72,10 +67,10 @@
                 <div class="filter-title">
                     State
                 </div>
-                <div class="filter-body" *ngIf="data">
+                <div class="filter-body" *ngIf="data()">
                     <select formControlName="state" class="filter-input">
                         <option [ngValue]="null">All states</option>
-                        <option *ngFor="let state of data.instanceStates.enumValues" [ngValue]="state.name">
+                        <option *ngFor="let state of data().instanceStates.enumValues" [ngValue]="state.name">
                             {{ state.name.replace('_', ' ') | titlecase }}
                         </option>
                     </select>
@@ -85,10 +80,10 @@
                 <div class="filter-title">
                     Image
                 </div>
-                <div class="filter-body" *ngIf="data">
+                <div class="filter-body" *ngIf="data()">
                     <select formControlName="image" class="filter-input">
                         <option [ngValue]="null">All images</option>
-                        <option *ngFor="let image of data.images" [ngValue]="image.id">
+                        <option *ngFor="let image of data().images" [ngValue]="image.id">
                             {{ image.name }} ({{ image.version }})
                         </option>
                     </select>
@@ -98,22 +93,22 @@
                 <div class="filter-title">
                     Flavour
                 </div>
-                <div class="filter-body" *ngIf="data">
+                <div class="filter-body" *ngIf="data()">
                     <select formControlName="flavour" class="filter-input">
                         <option [ngValue]="null">All flavours</option>
-                        <option *ngFor="let flavour of data.flavours" [ngValue]="flavour.id">{{ flavour.name }}
+                        <option *ngFor="let flavour of data().flavours" [ngValue]="flavour.id">{{ flavour.name }}
                         </option>
                     </select>
                 </div>
             </div>
-            <div *ngIf="data?.devicePools.length > 0" class="filter-box">
+            <div *ngIf="data()?.devicePools.length > 0" class="filter-box">
                 <div class="filter-title">
                     Device
                 </div>
-                <div class="filter-body" *ngIf="data">
+                <div class="filter-body" *ngIf="data()">
                     <select formControlName="devicePool" class="filter-input">
                         <option [ngValue]="null">All devices</option>
-                        <option *ngFor="let devicePool of data.devicePools" [ngValue]="devicePool.id">{{ devicePool.name }}
+                        <option *ngFor="let devicePool of data().devicePools" [ngValue]="devicePool.id">{{ devicePool.name }}
                         </option>
                     </select>
                 </div>
@@ -122,10 +117,10 @@
                 <div class="filter-title">
                     Instrument
                 </div>
-                <div class="filter-body" *ngIf="data">
+                <div class="filter-body" *ngIf="data()">
                     <select formControlName="instrument" class="filter-input">
                         <option [ngValue]="null">All instruments</option>
-                        <option *ngFor="let instrument of data.instruments" [ngValue]="instrument.id">
+                        <option *ngFor="let instrument of data().instruments" [ngValue]="instrument.id">
                             {{ instrument.name }}
                         </option>
                     </select>

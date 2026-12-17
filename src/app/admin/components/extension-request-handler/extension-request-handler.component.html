@@ -1,4 +1,4 @@
-<clr-modal *ngIf="extensionRequest != null"
+<clr-modal *ngIf="extensionRequest() != null"
            clrModalSize="lg"
            [(clrModalOpen)]="showHandlerModal"
            [clrModalStaticBackdrop]="false">
@@ -15,7 +15,7 @@
                         <b>Name / ID / UID</b>
                     </dt>
                     <dd>
-                        {{ instance?.name }} / {{ instance?.id }} / {{ instance?.uid }}
+                        {{ instance()?.name }} / {{ instance()?.id }} / {{ instance()?.uid }}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -23,7 +23,7 @@
                         <b>State</b>
                     </dt>
                     <dd>
-                        {{ instance.state.replace('_', ' ') | titlecase }}
+                        {{ instance().state.replace('_', ' ') | titlecase }}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -31,8 +31,8 @@
                         <b>Owner</b>
                     </dt>
                     <dd>
-                        {{ instance.owner.fullName }} ({{ instance.owner.id}}, <a
-                        href="mailto:{{ instance.owner.email }}">{{ instance.owner.email }}</a>)
+                        {{ instance().owner.fullName }} ({{ instance().owner.id}}, <a
+                        href="mailto:{{ instance().owner.email }}">{{ instance().owner.email }}</a>)
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -40,7 +40,7 @@
                         <b>Employer</b>
                     </dt>
                     <dd>
-                        {{ instance.owner?.affiliation?.name }}
+                        {{ instance().owner?.affiliation?.name }}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -48,7 +48,7 @@
                         <b>Creation date</b>
                     </dt>
                     <dd>
-                        {{ instance.createdAt | date:'dd-MM-yyyy HH:mm' }}
+                        {{ instance().createdAt | date:'dd-MM-yyyy HH:mm' }}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -56,7 +56,7 @@
                         <b>Last session activity</b>
                     </dt>
                     <dd>
-                        {{ instance.lastSeenAt | timeDuration: 'date'}}
+                        {{ instance().lastSeenAt | timeDuration: 'date'}}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -64,26 +64,26 @@
                         <b>Termination date</b>
                     </dt>
                     <dd>
-                        {{ instance.terminationDate | date:'dd-MM-yyyy HH:mm' }}
+                        {{ instance().terminationDate | date:'dd-MM-yyyy HH:mm' }}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
                     <dt>
                         <b>Flavour</b>
                     </dt>
-                    <dd>{{ instance.plan.flavour.name }}</dd>
+                    <dd>{{ instance().plan.flavour.name }}</dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
                     <dt>
                         <b>Image</b>
                     </dt>
-                    <dd>{{  formatImageName(instance.plan.image) }}</dd>
+                    <dd>{{  formatImageName(instance().plan.image) }}</dd>
                 </div>
-                <div *ngIf="instance.bookingToken != null" class="admin-details-list-item extension-request-list-item" style="margin-top: 16px;">
+                <div *ngIf="instance().bookingToken != null" class="admin-details-list-item extension-request-list-item" style="margin-top: 16px;">
                     <dt>
                         <b>Booking Request</b>
                     </dt>
-                    <dd><b>Instance part of a booking request: </b><a target="_blank" [routerLink]="['/admin/bookings/requests', instance.bookingToken.bookingRequest.id]">{{instance.bookingToken.bookingRequest.name}}</a></dd>
+                    <dd><b>Instance part of a booking request: </b><a target="_blank" [routerLink]="['/admin/bookings/requests', instance().bookingToken.bookingRequest.id]">{{instance().bookingToken.bookingRequest.name}}</a></dd>
                 </div>
             </dl>
         </div>
@@ -96,7 +96,7 @@
                         <b>Request date</b>
                     </dt>
                     <dd>
-                        {{ extensionRequest.createdAt | date:'dd-MM-yyyy HH:mm' }}
+                        {{ extensionRequest().createdAt | date:'dd-MM-yyyy HH:mm' }}
                     </dd>
                 </div>
                 <div class="admin-details-list-item extension-request-list-item">
@@ -104,7 +104,7 @@
                         <b>User comments</b>
                     </dt>
                     <dd>
-                        {{ extensionRequest.comments }}
+                        {{ extensionRequest().comments }}
                     </dd>
                 </div>
             </dl>
@@ -112,8 +112,8 @@
 
         <h4>Availability of requested flavour</h4>
         <div class="extension-request-availabilities">
-            <div *ngIf="availability">
-                <visa-admin-availability [availability]="availability" [showUncertaintyRegion]="true"></visa-admin-availability>
+            <div *ngIf="availability()">
+                <visa-admin-availability [availability]="availability()" [showUncertaintyRegion]="true"></visa-admin-availability>
             </div>
         </div>
 

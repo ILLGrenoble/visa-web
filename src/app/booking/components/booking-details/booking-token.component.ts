@@ -6,16 +6,21 @@ import {
     BookingTokenInstance,
     selectLoggedInUser,
     User
-} from "../../../core";
+} from "@core";
 import {FormGroup} from "@angular/forms";
 import {Store} from "@ngrx/store";
 import {Observable} from "rxjs";
 import {filter} from "rxjs/operators";
+import { CommonModule, DatePipe } from '@angular/common';
+import { ClarityIcons, ClrIcon, ClrTooltipModule, displayIcon } from '@clr/angular';
+import { OwnerSearchComponent } from '@shared';
+import { RouterLink } from '@angular/router';
 
 @Component({
     selector: 'visa-booking-token',
     templateUrl: './booking-token.component.html',
     styleUrls: ['./booking-token.component.scss'],
+    imports: [CommonModule, DatePipe, RouterLink, ClrIcon, ClrTooltipModule, OwnerSearchComponent],
 })
 export class BookingTokenComponent implements OnInit {
 
@@ -65,6 +70,7 @@ export class BookingTokenComponent implements OnInit {
 
     constructor(store: Store<ApplicationState>,
                 private _accountService: AccountService) {
+        ClarityIcons.addIcons(displayIcon);
         this._user$ = store.select(selectLoggedInUser);
     }
 

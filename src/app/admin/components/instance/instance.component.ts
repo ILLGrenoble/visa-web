@@ -1,20 +1,31 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
+import { Component, computed, OnDestroy, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {Apollo} from 'apollo-angular';
-import {Instance} from 'app/core/graphql/types';
+import {Instance} from '../../graphql';
 import gql from 'graphql-tag';
 import {BehaviorSubject, Observable, Subject, timer} from 'rxjs';
 import {delay, map, retryWhen, share, switchMap, take, takeUntil} from 'rxjs/operators';
-import * as moment from 'moment';
-import {NotifierService} from 'angular-notifier';
+import moment from 'moment';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { HeaderComponent, InstanceDeviceAllocationPipe } from '../../common';
+import { DropdownMenuModule, InstanceThumbnailComponent, TabsModule } from '@shared';
+import { ClarityIcons, ClarityModule, ClrIcon, cogIcon } from '@clr/angular';
+import { InstanceCloudDetailsComponent } from '../instance-cloud-details';
+import { InstanceSessionsComponent } from '../instance-sessions';
+import { InstanceMembersComponent } from '../instance-members';
+import { InstanceExperimentsComponent } from '../instance-experiments';
+import { InstanceAttributesComponent } from '../instance-attributes';
 
 @Component({
     selector: 'visa-admin-instance',
     templateUrl: './instance.component.html',
+    imports: [CommonModule, RouterLink, ClrIcon, ClarityModule, HeaderComponent, DropdownMenuModule, TabsModule, InstanceCloudDetailsComponent, InstanceThumbnailComponent, InstanceSessionsComponent, InstanceMembersComponent, InstanceExperimentsComponent, InstanceAttributesComponent, InstanceDeviceAllocationPipe],
 })
 export class InstanceComponent implements OnInit, OnDestroy {
 
-    private _instance: Instance;
+    readonly instance = signal<Instance>(null);
+    readonly isImmortal = computed<boolean>(() => this.instance().terminationDate == null)
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
@@ -23,22 +34,6 @@ export class InstanceComponent implements OnInit, OnDestroy {
     private _settingDate = false;
     private _terminationDate: Date;
     private _minDate: string;
-
-    public get instance(): Instance {
-        return this._instance;
-    }
-
-    public set instance(instance: Instance) {
-        this._instance = instance;
-    }
-
-    public get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    public set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
-    }
 
     get refreshSession$(): BehaviorSubject<boolean> {
         return this._refreshSession$;
@@ -72,36 +67,32 @@ export class InstanceComponent implements OnInit, OnDestroy {
         return this._minDate;
     }
 
-    get isImmortal(): boolean {
-        return this._instance.terminationDate == null;
-    }
-
     constructor(private apollo: Apollo,
                 private route: ActivatedRoute,
                 private router: Router,
-                private notifierService: NotifierService) {
-
+                private toastrService: ToastrService) {
+        ClarityIcons.addIcons(cogIcon);
+        const now = new Date();
+        this._minDate = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
     public ngOnInit(): void {
-        this.instance = this.route.snapshot.data.instance;
+        this.instance.set(this.route.snapshot.data.instance);
         timer(1, 2500).pipe(
             switchMap(() => this.refresh()),
             retryWhen((errors) => errors.pipe(delay(1000), take(10))),
             share(),
-            takeUntil(this.destroy$),
+            takeUntil(this._destroy$),
         ).subscribe((data) => {
             if (!this._settingDate) {
-                this.instance = data;
-                const now = new Date();
-                this._minDate = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-                if (this.instance.terminationDate) {
-                    this._terminationDate = new Date(this.instance.terminationDate);
+                this.instance.set(data);
+                if (this.instance().terminationDate) {
+                    this._terminationDate = new Date(this.instance().terminationDate);
                     // this._minDate = `${this._terminationDate.getFullYear()}-${this._terminationDate.getMonth() + 1}-${this._terminationDate.getDate()}`;
                 } else {
                     this._terminationDate = null;
@@ -122,11 +113,11 @@ export class InstanceComponent implements OnInit, OnDestroy {
                   }
                 `,
                 variables: {
-                    id: this.instance.id,
+                    id: this.instance().id,
                 },
             }).subscribe(() => {
                 this.router.navigate(['/admin/dashboard']).then(() => {
-                    this.notifierService.notify('success', 'The instance will be deleted');
+                    this.toastrService.success('The instance will be deleted');
                 });
             });
         }
@@ -142,10 +133,10 @@ export class InstanceComponent implements OnInit, OnDestroy {
                   }
                 `,
             variables: {
-                id: this.instance.id,
+                id: this.instance().id,
             },
         }).subscribe(() => {
-            this.notifierService.notify('success', 'Shutting down instance');
+            this.toastrService.success('Shutting down instance');
         });
     }
 
@@ -159,10 +150,10 @@ export class InstanceComponent implements OnInit, OnDestroy {
                   }
                 `,
             variables: {
-                id: this.instance.id,
+                id: this.instance().id,
             },
         }).subscribe(() => {
-            this.notifierService.notify('success', 'Starting instance');
+            this.toastrService.success('Starting instance');
         });
     }
 
@@ -176,16 +167,16 @@ export class InstanceComponent implements OnInit, OnDestroy {
                   }
                 `,
             variables: {
-                id: this.instance.id,
+                id: this.instance().id,
             },
         }).subscribe(() => {
-            this.notifierService.notify('success', 'Rebooting instance');
+            this.toastrService.success('Rebooting instance');
         });
     }
 
     public terminationDateHasChanged(): boolean {
         const terminationDateString = moment(this._terminationDate).format('YYYY-MM-DD');
-        const instanceTerminationDateString = moment(new Date(this.instance.terminationDate)).format('YYYY-MM-DD');
+        const instanceTerminationDateString = moment(new Date(this.instance().terminationDate)).format('YYYY-MM-DD');
 
         return terminationDateString !== instanceTerminationDateString;
 
@@ -203,17 +194,17 @@ export class InstanceComponent implements OnInit, OnDestroy {
                   }
                 `,
             variables: {
-                id: this.instance.id,
+                id: this.instance().id,
                 date: dateString
             },
         }).subscribe(() => {
-            this.instance.terminationDate = this._terminationDate ? this._terminationDate.toString() : null;
-            this.notifierService.notify('success', 'Updated instance termination date');
+            this.instance().terminationDate = this._terminationDate ? this._terminationDate.toString() : null;
+            this.toastrService.success('Updated instance termination date');
         });
     }
 
     public resetTerminationDate(): void {
-        this._terminationDate = new Date(this.instance.terminationDate);
+        this._terminationDate = new Date(this.instance().terminationDate);
         this._settingDate = false;
     }
 
@@ -295,7 +286,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
             );
     }
 
-    public formatImageName(image): void {
+    public formatImageName(image): string {
         return image.version ? `${image.name} (${image.version})` : image.name;
     }
 
@@ -305,7 +296,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
             this.handleUpdateTerminationDate();
 
         } else {
-            const isStaff = this._instance.owner.activeUserRoles.find(userRole => userRole.role.name === 'STAFF') != null;
+            const isStaff = this.instance().owner.activeUserRoles.find(userRole => userRole.role.name === 'STAFF') != null;
             const day = 1000 * 60 * 60 * 24;
             const termination = isStaff ? day * 60 : day * 14;
             this._terminationDate = new Date(Date.now() + termination);

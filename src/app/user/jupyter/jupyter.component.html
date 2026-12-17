@@ -1,4 +1,4 @@
-<div class="remote-desktop-error-container" *ngIf="error">
+<div class="remote-desktop-error-container" *ngIf="error()">
     <div class="ngx-remote-desktop-message-body">
         <div class="blankslate">
             <div class="title">
@@ -8,14 +8,14 @@
                 </div>
             </div>
             <div class="description">
-                <p>{{error}}</p>
+                <p>{{error()}}</p>
             </div>
             <div class="actions">
-                <button class="btn btn-outline" *ngIf="instance" (click)="handleConnect()">Connect to the Jupyter environment</button>
+                <button class="btn btn-outline" *ngIf="instance()" (click)="handleConnect()">Connect to the Jupyter environment</button>
             </div>
         </div>
     </div>
 </div>
-<div *ngIf="instance" class="jupyter-container">
-    <iframe #jupyter_iframe width="100%" height="100%" [src]="jupyterUrl | sanitizer" style="border: 0" (load)="resizeJupyter()"></iframe>
+<div *ngIf="instance()" class="jupyter-container">
+    <iframe #jupyter_iframe width="100%" height="100%" [src]="jupyterUrl() | sanitizer" style="border: 0" (load)="resizeJupyter()"></iframe>
 </div>

@@ -1,12 +1,14 @@
 import {Component, Input} from '@angular/core';
-import {Router} from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {BookingToken, Flavour} from "@core";
 import {BookingRequestSimple} from "../../../core/models/booking-request-simple.model";
+import { CommonModule, DatePipe } from '@angular/common';
 
 @Component({
     selector: 'visa-instance-token',
     styleUrls: ['./instance-token.component.scss'],
     templateUrl: './instance-token.component.html',
+    imports: [CommonModule, DatePipe, RouterLink]
 })
 export class InstanceTokenComponent {
 

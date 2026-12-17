@@ -7,64 +7,64 @@
 </div>
 
 
-<clr-modal [clrModalOpen]="showDeleteModal" [clrModalClosable]="false">
+<clr-modal [clrModalOpen]="showDeleteModal()" [clrModalClosable]="false">
     <h3 class="modal-title">Confirm delete</h3>
     <div class="modal-body">
         <div class="booking-details-delete-modal">
-            <div [hidden]="!sendingDeleteRequest">
+            <div [hidden]="!sendingDeleteRequest()">
                 <div>
                     <clr-spinner clrInline></clr-spinner>
                     <span style="margin-left: 24px; color: #666;">Your reservation request is being deleted...</span>
                 </div>
             </div>
 
-            <div [hidden]="sendingDeleteRequest">
+            <div [hidden]="sendingDeleteRequest()">
                 Are you sure you want to delete the reservation request?
             </div>
         </div>
     </div>
     <div class="modal-footer">
-        <button type="button" [disabled]="sendingDeleteRequest" (click)="closeDeleteModal()" class="btn btn-outline">Cancel</button>
-        <button type="button" [disabled]="sendingDeleteRequest" (click)="confirmDeleteRequest()" class="btn btn-outline-warning">Delete</button>
+        <button type="button" [disabled]="sendingDeleteRequest()" (click)="closeDeleteModal()" class="btn btn-outline">Cancel</button>
+        <button type="button" [disabled]="sendingDeleteRequest()" (click)="confirmDeleteRequest()" class="btn btn-outline-danger">Delete</button>
     </div>
 </clr-modal>
 
-<clr-modal [clrModalOpen]="organiserToDelete != null" [clrModalClosable]="false">
+<clr-modal [clrModalOpen]="organiserToDelete() != null" [clrModalClosable]="false">
     <h3 class="modal-title">Confirm removal of organiser</h3>
     <div class="modal-body">
-        <div *ngIf="organiserToDelete" class="booking-details-delete-modal">
-            <div [hidden]="!sendingDeleteOrganiserRequest">
+        <div *ngIf="organiserToDelete()" class="booking-details-delete-modal">
+            <div [hidden]="!sendingDeleteOrganiserRequest()">
                 <div>
                     <clr-spinner clrInline></clr-spinner>
                     <span style="margin-left: 24px; color: #666;">The organiser is being removed...</span>
                 </div>
             </div>
 
-            <div [hidden]="sendingDeleteOrganiserRequest">
-                Are you sure you want to remove {{organiserToDelete.firstName }} as reservation organiser?
+            <div [hidden]="sendingDeleteOrganiserRequest()">
+                Are you sure you want to remove {{organiserToDelete().firstName }} as reservation organiser?
             </div>
         </div>
     </div>
     <div class="modal-footer">
-        <button type="button" [disabled]="sendingDeleteOrganiserRequest" (click)="closeDeleteOrganiserModal()" class="btn btn-outline">Cancel</button>
-        <button type="button" [disabled]="sendingDeleteOrganiserRequest" (click)="confirmDeleteOrganiserRequest()" class="btn btn-outline-warning">Remove</button>
+        <button type="button" [disabled]="sendingDeleteOrganiserRequest()" (click)="closeDeleteOrganiserModal()" class="btn btn-outline">Cancel</button>
+        <button type="button" [disabled]="sendingDeleteOrganiserRequest()" (click)="confirmDeleteOrganiserRequest()" class="btn btn-outline-danger">Remove</button>
     </div>
 </clr-modal>
 
 
-<div class="content-small-container" [hidden]="!loading">
+<div class="content-small-container" [hidden]="!loading()">
     <div class="booking-details-spinner">
         <clr-spinner></clr-spinner>
     </div>
 </div>
 
-<div class="content-small-container" *ngIf="error">
+<div class="content-small-container" *ngIf="error()">
     <div class="blankslate">
         <div class="title">
             <clr-icon shape="error-standard"></clr-icon>
         </div>
         <div class="description">
-            <p>{{error}}</p>
+            <p>{{error()}}</p>
         </div>
         <div class="actions">
             <button class="btn btn-outline" [routerLink]="['/bookings']">Return to bookings menu</button>
@@ -72,20 +72,20 @@
     </div>
 </div>
 
-<div class="content-small-container" *ngIf="booking != null">
+<div class="content-small-container" *ngIf="booking() != null">
     <div class="booking-details-container">
 
         <div class="booking-details-header">
 
             <div class="booking-details-details">
                 <div class="booking-details-name">
-                    {{ booking.name }}
+                    {{ booking().name }}
                 </div>
                 <div class="booking-details-created-at">
-                    Created on {{booking.createdAt | date:'d MMMM y HH:mm' }}
+                    Created on {{booking().createdAt | date:'d MMMM y HH:mm' }}
                 </div>
                 <div class="booking-details-dates">
-                    {{ booking.startDate | date:'d MMMM y' }} - {{ booking.endDate | date:'d MMMM y' }}
+                    {{ booking().startDate | date:'d MMMM y' }} - {{ booking().endDate | date:'d MMMM y' }}
                 </div>
             </div>
 
@@ -93,7 +93,7 @@
                 <div class="booking-details-history-title">
                     History
                 </div>
-                <div *ngFor="let history of booking.history; let i = index" class="booking-details-history-element">
+                <div *ngFor="let history of booking().history; let i = index" class="booking-details-history-element">
                     <div class="booking-details-history-title">
                         <div>
                             {{history.state == 'CREATED' && i > 0 ? 'Updated' : history.state |titlecase}} {{history.date | date: 'd MMM y HH:mm'}} ({{history.actor.fullName}})
@@ -109,7 +109,7 @@
 
         </div>
 
-        <div *ngIf="booking.state == 'CREATED'" class="information-panel booking-card-status-info">
+        <div *ngIf="booking().state == 'CREATED'" class="information-panel booking-card-status-info">
             <h4 class="information-panel-title">
                 The reservation request is pending approval
             </h4>
@@ -123,9 +123,9 @@
             </div>
         </div>
 
-        <div *ngIf="booking.state == 'ACCEPTED' && !bookingActive" class="information-panel booking-card-status-info">
+        <div *ngIf="booking().state == 'ACCEPTED' && !bookingActive()" class="information-panel booking-card-status-info">
             <h4 class="information-panel-title">
-                <clr-icon *ngIf="booking.state === 'ACCEPTED'" shape="check" style="color: green;"></clr-icon>
+                <clr-icon *ngIf="booking().state === 'ACCEPTED'" shape="check" style="color: green;"></clr-icon>
                 The reservation request has been accepted!
             </h4>
             <div class="information-panel-body">
@@ -133,14 +133,14 @@
                     Vouchers for all of the requested resources are now visible below. You can associate these to other VISA users or use them for your own needs.
                 </div>
                 <div class="information-panel-body-text">
-                    From the {{ booking.startDate | date:'d MMMM y'}}, the owner of the voucher will be able to create an instance using it. The instance will be deleted at the end of {{ booking.endDate | date:'dd MMMM y'}}.
+                    From the {{ booking().startDate | date:'d MMMM y'}}, the owner of the voucher will be able to create an instance using it. The instance will be deleted at the end of {{ booking().endDate | date:'dd MMMM y'}}.
                 </div>
             </div>
         </div>
 
-        <div *ngIf="booking.state == 'ACCEPTED' && bookingActive" class="information-panel booking-card-status-info">
+        <div *ngIf="booking().state == 'ACCEPTED' && bookingActive()" class="information-panel booking-card-status-info">
             <h4 class="information-panel-title">
-                <clr-icon *ngIf="booking.state === 'ACCEPTED'" shape="check" style="color: green;"></clr-icon>
+                <clr-icon *ngIf="booking().state === 'ACCEPTED'" shape="check" style="color: green;"></clr-icon>
                 The reservation is active!
             </h4>
             <div class="information-panel-body">
@@ -148,7 +148,7 @@
                     Distribute any unassigned vouchers to other VISA users or assign them to yourself: all vouchers are active and can be used to create instances.
                 </div>
                 <div class="information-panel-body-text">
-                    The instances created with this reservation will be deleted at the end of {{ booking.endDate | date:'d MMMM y'}}.
+                    The instances created with this reservation will be deleted at the end of {{ booking().endDate | date:'d MMMM y'}}.
                 </div>
             </div>
         </div>
@@ -163,23 +163,23 @@
             <div class="booking-details-organisers-people">
                 <div class="booking-details-organisers-person">
                     <div class="booking-details-organisers-person-name">
-                        {{booking.owner.fullName}} ({{ booking.owner.affiliation ? booking.owner.affiliation.name : 'No affiliation'}}) : Reservation owner
+                        {{booking().owner.fullName}} ({{ booking().owner.affiliation ? booking().owner.affiliation.name : 'No affiliation'}}) : Reservation owner
                     </div>
                 </div>
-                <div *ngFor="let organiser of booking.organisers" class="booking-details-organisers-person">
+                <div *ngFor="let organiser of booking().organisers" class="booking-details-organisers-person">
                     <div class="booking-details-organisers-person-name">
                         {{organiser.fullName}} ({{ organiser.affiliation ? organiser.affiliation.name : 'No affiliation'}})
                     </div>
-                    <button *ngIf="isOwner" type="button" class="btn btn-sm btn-outline-warning" (click)="removeOrganiser(organiser)">
+                    <button *ngIf="isOwner()" type="button" class="btn btn-sm btn-outline-danger" (click)="removeOrganiser(organiser)">
                         Remove
                     </button>
                 </div>
             </div>
 
-            <div  *ngIf="isOwner" class="booking-details-organisers-more">
-                <button *ngIf="!showOrganisersSearch" type="button" class="btn btn-sm btn-outline" (click)="showOrganisersSearch = true">Add co-organiser</button>
+            <div  *ngIf="isOwner()" class="booking-details-organisers-more">
+                <button *ngIf="!showOrganisersSearch()" type="button" class="btn btn-sm btn-outline" (click)="showOrganisersSearch.set(true)">Add co-organiser</button>
 
-                <div *ngIf="showOrganisersSearch" class="booking-details-organisers-search">
+                <div *ngIf="showOrganisersSearch()" class="booking-details-organisers-search">
                     <div class="booking-details-organisers-select">
                         <visa-owner-search [form]="organiserForm"></visa-owner-search>
                     </div>
@@ -197,7 +197,7 @@
             </div>
 
             <div class="booking-details-flavours">
-                <div *ngFor="let flavourRequest of booking.flavours" class="flavour-box">
+                <div *ngFor="let flavourRequest of booking().flavours" class="flavour-box">
                     <div class="flavour-description">
                         <div class="flavour-description__detail">
                             {{getCpuView(flavourRequest.flavour)}}
@@ -233,18 +233,18 @@
 
         </div>
 
-        <div *ngIf="booking.state === 'ACCEPTED'" class="booking-details-tokens">
+        <div *ngIf="booking().state === 'ACCEPTED'" class="booking-details-tokens">
             <div class="booking-details-tokens-title">
                 Vouchers
             </div>
             <div class="booking-details-tokens-container">
                 <form [formGroup]="form" clrForm clrLayout="horizontal">
-                    <div *ngFor="let flavourToken of flavourTokens">
+                    <div *ngFor="let flavourToken of flavourTokens()">
                         <div class="booking-details-tokens-flavour">
                             {{flavourToken.flavour.name}}
                         </div>
                         <div *ngFor="let token of flavourToken.tokens">
-                            <visa-booking-token [token]="token.token" [form]="token.form" [bookingActive]="bookingActive"></visa-booking-token>
+                            <visa-booking-token [token]="token.token" [form]="token.form" [bookingActive]="bookingActive()"></visa-booking-token>
                         </div>
                     </div>
 
@@ -258,24 +258,24 @@
 
         </div>
 
-        <div *ngIf="isOwner" class="booking-details-actions">
+        <div *ngIf="isOwner()" class="booking-details-actions">
             <div class="booking-details-actions-title">
                 Actions
             </div>
             <div class="booking-details-actions-buttons">
-                <div *ngIf="booking.state == 'CREATED' && !bookingActive">
+                <div *ngIf="booking().state == 'CREATED' && !bookingActive()">
                     Before the start of your reservation, if it is waiting for approval, you can modify your request.
                 </div>
-                <div *ngIf="booking.state != 'CREATED' || bookingActive">
+                <div *ngIf="booking().state != 'CREATED' || bookingActive()">
                     Your reservation cannot be modified. If you need to change your request you can delete this one and create a new one.
                 </div>
-                <button type="button" [disabled]="booking.state != 'CREATED' || bookingActive" (click)="modifyBookingRequest()" class="btn btn-outline">Modify reservation</button>
+                <button type="button" [disabled]="booking().state != 'CREATED' || bookingActive()" (click)="modifyBookingRequest()" class="btn btn-outline">Modify reservation</button>
             </div>
             <div class="booking-details-actions-buttons">
                 <div>
                     Your can cancel your reservation request at any time. If there are instances associated to the reservation these will not be deleted.
                 </div>
-                <button type="button" (click)="deleteBookingRequest()" class="btn btn-outline-warning">Cancel reservation</button>
+                <button type="button" (click)="deleteBookingRequest()" class="btn btn-outline-danger">Cancel reservation</button>
             </div>
 
         </div>

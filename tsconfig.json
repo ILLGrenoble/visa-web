@@ -1,51 +1,64 @@
-/* To learn more about this file see: https://angular.io/config/tsconfig. */
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
 {
     "compileOnSave": false,
     "compilerOptions": {
-        "baseUrl": "src",
-        "outDir": "./dist/out-tsc",
-        "sourceMap": true,
-        "declaration": false,
-        "downlevelIteration": true,
-        "experimentalDecorators": true,
-        "moduleResolution": "node",
-        "importHelpers": true,
+        "noImplicitOverride": false,
+        "noPropertyAccessFromIndexSignature": false,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
         "skipLibCheck": true,
-        "target": "es2019",
-        "module": "es2020",
-        "lib": [
-            "es2019",
-            "dom",
-            "esnext.asynciterable"
-        ],
-        "typeRoots": [
-            "node_modules/@types"
-        ],
+        "isolatedModules": true,
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": false,
+        "importHelpers": true,
+        "strictNullChecks": false,
+        "noImplicitAny": false,
+        "target": "ES2022",
+        "module": "preserve",
         "types": [],
         "paths": {
+            "environments/*": [
+                "./src/environments/*"
+            ],
             "@core": [
-                "app/core/"
+                "./src/app/core/"
             ],
             "@shared": [
-                "app/shared/"
+                "./src/app/shared/"
+            ],
+            "@support": [
+                "./src/app/support/"
             ],
             "@user": [
-                "app/user/"
+                "./src/app/user/"
             ],
             "@admin": [
-                "app/admin/"
+                "./src/app/admin/"
             ],
             "@vdi": [
-                "app/vdi/"
+                "./src/app/vdi/"
             ]
         }
-
     },
-    "files": [
-        "src/main.ts",
-        "src/polyfills.ts"
+    "angularCompilerOptions": {
+        "enableI18nLegacyMessageIdFormat": false,
+        "strictInjectionParameters": true,
+        "strictInputAccessModifiers": true
+    },
+    "files": [],
+    "references": [
+        {
+            "path": "./tsconfig.app.json"
+        },
+        {
+            "path": "./tsconfig.spec.json"
+        }
     ],
     "include": [
-        "src/**/*.d.ts"
+        "src/**/*.ts"
+    ],
+    "exclude": [
+        "src/**/*.spec.ts"
     ]
 }

@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {
     CloudDevice, CloudDeviceAllocation,
     DevicePool,
@@ -6,20 +6,43 @@ import {
     Instrument,
     DevicePoolUsage,
     Role, Hypervisor
-} from '../../../core/graphql';
+} from '../../graphql';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {delay, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {Subject} from 'rxjs';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import {
+    CloudDeviceAllocationPipe,
+    CloudDevicePipe,
+    CloudHeaderComponent,
+    FlavourDevicePipe,
+    HeaderComponent,
+    RoleLifetimePipe,
+} from '../../common';
+import { FlavourEditComponent } from '../flavour-edit';
+import { DevicePoolEditComponent } from '../device-pool-edit';
+import {
+    ClarityIcons,
+    ClrButtonModule,
+    ClrDatagridModule,
+    ClrModalModule,
+    exclamationCircleIcon,
+    refreshIcon,
+} from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-flavours',
     templateUrl: './flavours.component.html',
-    styleUrls: ['./flavours.component.scss']
+    styleUrls: ['./flavours.component.scss'],
+    imports: [CommonModule, ClrModalModule, ClrDatagridModule, ClrButtonModule, RoleLifetimePipe, CloudDevicePipe, FlavourDevicePipe, CloudDeviceAllocationPipe, HeaderComponent, CloudHeaderComponent, FlavourEditComponent, DevicePoolEditComponent],
 })
 
 export class FlavoursComponent implements OnInit, OnDestroy {
+
+    readonly loadingFlavours = signal<boolean>(false);
+    readonly loadingDevices = signal<boolean>(false);
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refreshFlavours$: Subject<void> = new Subject();
@@ -30,8 +53,6 @@ export class FlavoursComponent implements OnInit, OnDestroy {
     private _instruments: Instrument[];
     private _hypervisors: Hypervisor[];
     private _roles: Role[];
-    private _loadingFlavours: boolean;
-    private _loadingDevices: boolean;
     private _multiCloudEnabled = false;
 
     private _flavourModalData$ = new Subject<{ flavour: Flavour, clone: boolean }>();
@@ -58,14 +79,6 @@ export class FlavoursComponent implements OnInit, OnDestroy {
 
     get roles(): Role[] {
         return this._roles;
-    }
-
-    get loadingFlavours(): boolean {
-        return this._loadingFlavours;
-    }
-
-    get loadingDevices(): boolean {
-        return this._loadingDevices;
     }
 
     public onRefreshFlavours(): void {
@@ -105,7 +118,8 @@ export class FlavoursComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
+        ClarityIcons.addIcons(refreshIcon, exclamationCircleIcon);
     }
 
     public ngOnInit(): void {
@@ -113,7 +127,7 @@ export class FlavoursComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loadingFlavours = true),
+                tap(() => this.loadingFlavours.set(true)),
                 delay(250),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
@@ -197,7 +211,7 @@ export class FlavoursComponent implements OnInit, OnDestroy {
                     cloudClients: data.cloudClients,
                     hypervisors: data.hypervisors,
                 })),
-                tap(() => this._loadingFlavours = false)
+                tap(() => this.loadingFlavours.set(false))
             )
             .subscribe(({flavours, instruments, roles, cloudClients, hypervisors}) => {
                 this._flavours = flavours;
@@ -214,7 +228,7 @@ export class FlavoursComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loadingDevices = true),
+                tap(() => this.loadingDevices.set(true)),
                 delay(250),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
@@ -248,7 +262,7 @@ export class FlavoursComponent implements OnInit, OnDestroy {
                     devicePools: data.devicePools,
                     counts: data.devicePoolUsage,
                 })),
-                tap(() => this._loadingDevices = false)
+                tap(() => this.loadingDevices.set(false))
             )
             .subscribe(({devicePools, counts}) => {
                 this._devicePools = devicePools;
@@ -285,11 +299,11 @@ export class FlavoursComponent implements OnInit, OnDestroy {
             ).subscribe({
                 next: () => {
                     this._flavourToDelete = null;
-                    this._notifierService.notify('success', 'Successfully deleted flavour');
+                    this._toastrService.success('Successfully deleted flavour');
                     this._refreshFlavours$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }
@@ -335,12 +349,12 @@ export class FlavoursComponent implements OnInit, OnDestroy {
             ).subscribe({
                 next: () => {
                     this._devicePoolToDelete = null;
-                    this._notifierService.notify('success', 'Successfully deleted device pool');
+                    this._toastrService.success('Successfully deleted device pool');
                     this._refreshDevices$.next();
                     this._refreshFlavours$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }

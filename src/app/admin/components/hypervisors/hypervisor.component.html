@@ -1,5 +1,5 @@
 <div dndDropzone
-     [dndDisableIf]="!acceptDrop"
+     [dndDisableIf]="!acceptDrop()"
      (dndDrop)="onDrop($event)"
      [dndDragoverClass]="'hypervisor-drag-over'"
      class="hypervisor-container">
@@ -24,21 +24,18 @@
                     All resources:
                 </div>
                 <div class="hypervisor-resource-chart-container">
-                    <div *ngIf="vcpuChartData" class="hypervisor-resource-chart-holder">
-                        <highcharts-chart [options]="vcpuChartData.options"
-                                          [Highcharts]="highcharts"
+                    <div *ngIf="vcpuChartData()" class="hypervisor-resource-chart-holder">
+                        <highcharts-chart [options]="vcpuChartData().options()"
                                           class="hypervisor-resource-chart">
                         </highcharts-chart>
                     </div>
-                    <div *ngIf="ramChartData" class="hypervisor-resource-chart-holder">
-                        <highcharts-chart [options]="ramChartData.options"
-                                          [Highcharts]="highcharts"
+                    <div *ngIf="ramChartData()" class="hypervisor-resource-chart-holder">
+                        <highcharts-chart [options]="ramChartData().options()"
                                           class="hypervisor-resource-chart">
                         </highcharts-chart>
                     </div>
-                    <div *ngFor="let chartData of customChartData" class="hypervisor-resource-chart-holder">
-                        <highcharts-chart [options]="chartData.options"
-                                          [Highcharts]="highcharts"
+                    <div *ngFor="let chartData of customChartData()" class="hypervisor-resource-chart-holder">
+                        <highcharts-chart [options]="chartData.options()"
                                           class="hypervisor-resource-chart">
                         </highcharts-chart>
                     </div>
@@ -57,9 +54,8 @@
                         Instance count: {{instanceCount}}
                     </div>
                 </div>
-                <div *ngIf="flavoursChartData" class="hypervisor-flavours-chart-holder">
-                    <highcharts-chart [options]="flavoursChartData.options"
-                                      [Highcharts]="highcharts"
+                <div *ngIf="flavoursChartData()" class="hypervisor-flavours-chart-holder">
+                    <highcharts-chart [options]="flavoursChartData().options"
                                       class="hypervisor-flavours-chart">
                     </highcharts-chart>
                 </div>
@@ -78,7 +74,7 @@
             <div *ngIf="instanceCount == 0" class="hypervisor-instances-unknown">
                 No known instances on this hypervisor
             </div>
-            <visa-admin-server (draggable$)="onDraggable($event)" *ngFor="let instance of instances" [instance]="instance"></visa-admin-server>
+            <visa-admin-server (draggable$)="onDraggable($event)" *ngFor="let instance of instances()" [instance]="instance"></visa-admin-server>
         </div>
     </div>
 

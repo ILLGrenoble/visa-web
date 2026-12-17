@@ -1,33 +1,26 @@
-import {Component, OnInit} from '@angular/core';
-import {BookingRequest, BookingService} from "../../../core";
+import {Component, OnInit, signal } from '@angular/core';
+import {BookingRequest, BookingService} from "@core";
 import {Subject} from "rxjs";
 import {takeUntil} from "rxjs/operators";
 import {Title} from "@angular/platform-browser";
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { ClrSpinnerModule } from '@clr/angular';
+import { BookingListComponent } from '../booking-list';
 
 @Component({
     selector: 'visa-booking-home',
     templateUrl: './booking-home.component.html',
     styleUrls: ['./booking-home.component.scss'],
+    imports: [CommonModule, RouterLink, ClrSpinnerModule, BookingListComponent],
 })
 export class BookingHomeComponent implements OnInit {
 
-    private _loading = false;
-    private _ownerBookings: BookingRequest[] = [];
-    private _organiserBookings: BookingRequest[] = [];
+    readonly loading = signal<boolean>(false);
+    readonly ownerBookings = signal<BookingRequest[]>([]);
+    readonly organiserBookings = signal<BookingRequest[]>([]);
+
     private _destroy$: Subject<boolean> = new Subject<boolean>();
-
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    get ownerBookings(): BookingRequest[] {
-        return this._ownerBookings;
-    }
-
-    get organiserBookings(): BookingRequest[] {
-        return this._organiserBookings;
-    }
 
     constructor(private _bookingService: BookingService,
                 private _titleService: Title) {
@@ -35,13 +28,13 @@ export class BookingHomeComponent implements OnInit {
 
     ngOnInit() {
         this._titleService.setTitle(`Bookings | VISA`);
-        this._loading = true;
+        this.loading.set(true);
         this._bookingService.getBookingRequests()
             .pipe(takeUntil(this._destroy$))
             .subscribe(accountBookingRequests => {
-                this._loading = false;
-                this._ownerBookings = accountBookingRequests.ownerBookingRequests;
-                this._organiserBookings = accountBookingRequests.organiserBookingRequests;
+                this.loading.set(false);
+                this.ownerBookings.set(accountBookingRequests.ownerBookingRequests);
+                this.organiserBookings.set(accountBookingRequests.organiserBookingRequests);
             })
     }
 }

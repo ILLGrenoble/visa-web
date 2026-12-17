@@ -6,18 +6,12 @@
         Text copied/cut within the remote desktop will appear here.
         Sending the text below will affect the remote desktop clipboard.
         </p>
-        <ngx-codemirror
-            #codeMirror
-            style="width: 100%;"
-            [(ngModel)]="text"
-            name="text"
-            [autoFocus]="true"
-            [options]="{
-                lineNumbers: true,
-                theme: 'material',
-                mode: 'text/plain'
-            }">
-        </ngx-codemirror>
+        <code-editor class="clipboard-text-area"
+                     #codeEditor
+                     [theme]="'dark'"
+                     [(ngModel)]="text"
+        >
+        </code-editor>
 
     <div class="modal-footer">
         <button type="button" (click)="onNoClick()" class="btn btn-outline">Cancel</button>

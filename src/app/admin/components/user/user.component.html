@@ -2,7 +2,7 @@
 
 <visa-admin-user-edit [modalData$]="modalData$" (onSave)="onUserSaved()"></visa-admin-user-edit>
 
-<div class="admin-container" *ngIf="user">
+<div class="admin-container" *ngIf="user()">
     <div class="admin-container--main">
         <div class="clr-row">
             <div class="clr-col-lg-12">
@@ -17,13 +17,13 @@
                                     <a [routerLink]="['/admin/users']">Users</a>
                                 </li>
                                 <li class="admin-breadcrumbs-item">
-                                    {{ user.fullName }}
+                                    {{ user().fullName }}
                                 </li>
                             </ul>
                         </div>
                         <div class="admin-box-actions">
                             <button class="admin-box-btn" (click)="handleEdit()">
-                                <clr-icon shape="edit"></clr-icon>
+                                <clr-icon shape="pencil"></clr-icon>
                                 Edit user
                             </button>
                         </div>
@@ -35,7 +35,7 @@
                                     <b>ID</b>
                                 </dt>
                                 <dd>
-                                    {{ user.id }}
+                                    {{ user().id }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -43,7 +43,7 @@
                                     <b>Name</b>
                                 </dt>
                                 <dd>
-                                    {{ user.fullName }}
+                                    {{ user().fullName }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -51,7 +51,7 @@
                                     <b>Email</b>
                                 </dt>
                                 <dd>
-                                    {{ user.email }}
+                                    {{ user().email }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -59,24 +59,24 @@
                                     <b>Affiliation</b>
                                 </dt>
                                 <dd>
-                                    {{ user.affiliation ? user.affiliation.name : 'No affiliation' }}
+                                    {{ user().affiliation ? user().affiliation.name : 'No affiliation' }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
                                 <dt><b>Last seen at</b></dt>
-                                <dd *ngIf="user.lastSeenAt">
-                                    {{ user.lastSeenAt | date:'dd-MM-yyyy HH:mm' }}
+                                <dd *ngIf="user().lastSeenAt">
+                                    {{ user().lastSeenAt | date:'dd-MM-yyyy HH:mm' }}
                                 </dd>
-                                <dd *ngIf="!user.lastSeenAt">
+                                <dd *ngIf="!user().lastSeenAt">
                                     User has not logged in
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
                                 <dt><b>Activated at</b></dt>
-                                <dd *ngIf="user.activatedAt">
-                                    {{ user.activatedAt | date:'dd-MM-yyyy HH:mm' }}
+                                <dd *ngIf="user().activatedAt">
+                                    {{ user().activatedAt | date:'dd-MM-yyyy HH:mm' }}
                                 </dd>
-                                <dd *ngIf="!user.activatedAt">
+                                <dd *ngIf="!user().activatedAt">
                                     User has not logged in
                                 </dd>
                             </div>
@@ -85,8 +85,8 @@
                                     <b>Roles</b>
                                 </dt>
                                 <dd>
-                                    <span *ngIf="user.activeUserRoles.length === 0">User has no roles</span>
-                                    <span *ngFor="let userRole of user?.activeUserRoles"
+                                    <span *ngIf="user().activeUserRoles.length === 0">User has no roles</span>
+                                    <span *ngFor="let userRole of user()?.activeUserRoles"
                                           class="admin-details-list-item-tag">{{ userRole.role.name }}</span>
                                 </dd>
                             </div>
@@ -95,8 +95,8 @@
                                     <b>User groups</b>
                                 </dt>
                                 <dd>
-                                    <span *ngIf="user.groups.length === 0">User does not belong to any user groups</span>
-                                    <span *ngFor="let group of user?.groups"
+                                    <span *ngIf="user().groups.length === 0">User does not belong to any user groups</span>
+                                    <span *ngFor="let group of user()?.groups"
                                           class="admin-details-list-item-tag">{{ group.name }}</span>
                                 </dd>
                             </div>
@@ -105,7 +105,7 @@
                                     <b>Instance Quota</b>
                                 </dt>
                                 <dd>
-                                    {{ user.instanceQuota }}
+                                    {{ user().instanceQuota }}
                                 </dd>
                             </div>
                         </dl>
@@ -114,7 +114,7 @@
                         <visa-tab id="experiments">
                             <visa-tab-title>Experiments</visa-tab-title>
                             <visa-tab-content>
-                                <visa-admin-user-experiments [userId]="user.id"></visa-admin-user-experiments>
+                                <visa-admin-user-experiments [userId]="user().id"></visa-admin-user-experiments>
                             </visa-tab-content>
                         </visa-tab>
                         <visa-tab id="instances">
@@ -128,14 +128,14 @@
                                     <clr-dg-column>Username</clr-dg-column>
                                     <clr-dg-column>Role</clr-dg-column>
                                     <clr-dg-placeholder>User does not have any instances</clr-dg-placeholder>
-                                    <clr-dg-row *ngFor="let instance of user.instances"
-                                                [routerLink]="['/admin/compute/instances/', instance.id]">>
+                                    <clr-dg-row *ngFor="let instance of user().instances"
+                                                [routerLink]="['/admin/compute/instances/', instance.id]" [style.cursor]="'pointer'">
                                         <clr-dg-cell>{{ instance.id }}</clr-dg-cell>
                                         <clr-dg-cell>{{ instance.name }}</clr-dg-cell>
                                         <clr-dg-cell>{{ instance.terminationDate | date:'dd-MM-yyyy HH:mm' }}</clr-dg-cell>
                                         <clr-dg-cell>{{ instance.username }}</clr-dg-cell>
-                                        <clr-dg-cell *ngIf=" instance.owner.id === user.id">Owner</clr-dg-cell>
-                                        <clr-dg-cell *ngIf=" instance.owner.id !== user.id">Member</clr-dg-cell>
+                                        <clr-dg-cell *ngIf=" instance.owner.id === user().id">Owner</clr-dg-cell>
+                                        <clr-dg-cell *ngIf=" instance.owner.id !== user().id">Member</clr-dg-cell>
                                     </clr-dg-row>
                                 </clr-datagrid>
                             </visa-tab-content>

@@ -43,17 +43,6 @@ export class Member {
         this._id = value;
     }
 
-    public getHumanizedRole(): string {
-        switch (this._role) {
-            case 'OWNER':
-                return 'Owner';
-            case 'USER':
-                return 'User';
-            case 'GUEST':
-                return 'Guest';
-        }
-    }
-
     public isRole(...roles: string[]): boolean {
         return roles.indexOf(this._role) >= 0;
     }

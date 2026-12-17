@@ -1,11 +1,13 @@
-<h1 mat-dialog-title>Members connected</h1>
+<div class="modal-header">
+    <div mat-dialog-title  class="title">Members connected</div>
+</div>
 <div mat-dialog-content>
     <p class="p2" style="margin: 0">There are currently
-        <b>{{ users.length }}</b> members connected to this instance.
+        <b>{{ users().length }}</b> members connected to this instance.
     </p>
     <table class="table table-noborder table-compact" style="margin-top: 0.5rem;">
         <tbody>
-        <tr *ngFor="let user of users">
+        <tr *ngFor="let user of users()">
             <td class="left"><div class="members-connected-user">{{ user.fullName }}</div></td>
             <td class="left" style="float: right">
                 <span class="label label-success members-connected-role" *ngIf="user.role === 'OWNER'">Full control</span>
@@ -23,6 +25,7 @@
     </table>
 
     <div class="modal-footer">
+        <div></div>
         <button type="button" (click)="onNoClick()" class="btn btn-outline">Close</button>
     </div>
 </div>

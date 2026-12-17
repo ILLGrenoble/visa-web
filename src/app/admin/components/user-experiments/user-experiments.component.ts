@@ -1,25 +1,33 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ClrDatagridStateInterface} from '@clr/angular';
+import {Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import {ActivatedRoute} from '@angular/router';
+import {
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrDatagridStateInterface,
+    ClrIcon,
+    refreshIcon,
+} from '@clr/angular';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {map, takeUntil, tap} from 'rxjs/operators';
 import {QueryParameterBag} from '../../http';
-import {ExperimentConnection, ExperimentFilterInput} from '../../../core/graphql';
+import {ExperimentConnection, ExperimentFilterInput} from '../../graphql';
 import {UserExperimentsFilterState} from './user-experiments-filter-state';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-admin-user-experiments',
     templateUrl: './user-experiments.component.html',
+    imports: [CommonModule, ClrDatagridModule, ClrIcon],
 })
 export class UserExperimentsComponent implements OnInit, OnDestroy {
+
+    readonly loading = signal<boolean>(false);
 
     private _userId: string;
 
     private _experiments: ExperimentConnection;
-
-    private _loading = true;
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
@@ -37,14 +45,6 @@ export class UserExperimentsComponent implements OnInit, OnDestroy {
 
     set experiments(value: ExperimentConnection) {
         this._experiments = value;
-    }
-
-    public get loading(): boolean {
-        return this._loading;
-    }
-
-    public set loading(value) {
-        this._loading = value;
     }
 
     public get state$(): Subject<UserExperimentsFilterState> {
@@ -70,8 +70,8 @@ export class UserExperimentsComponent implements OnInit, OnDestroy {
 
     constructor(
         private apollo: Apollo,
-        private router: Router,
         private route: ActivatedRoute) {
+        ClarityIcons.addIcons(refreshIcon);
     }
 
     public ngOnInit(): void {
@@ -97,7 +97,7 @@ export class UserExperimentsComponent implements OnInit, OnDestroy {
     public reload(): void {
         const state = this.currentState;
         const filters = this.processFilters();
-        this.loading = true;
+        this.loading.set(true);
         this.apollo.query<any>({
             query: gql`
                       query allExperiments($filter: ExperimentFilterInput, $orderBy: OrderBy, $pagination: Pagination!) {
@@ -140,7 +140,7 @@ export class UserExperimentsComponent implements OnInit, OnDestroy {
             .pipe(
                 takeUntil(this.destroy$),
                 map(({data}) => data.experiments),
-                tap(() => this.loading = false),
+                tap(() => this.loading.set(false)),
             )
             .subscribe((data) => {
                 this.experiments = data;

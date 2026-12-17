@@ -1,15 +1,24 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {Role, User, UserInput} from '../../../core/graphql';
-import {FormControl, FormGroup, Validators} from '@angular/forms';
+import { Component, EventEmitter, input, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import {Role, User, UserInput} from '../../graphql';
+import {FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Subject} from 'rxjs';
 import gql from 'graphql-tag';
 import {map, takeUntil} from 'rxjs/operators';
 import {Apollo} from 'apollo-angular';
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import {
+    ClarityModule,
+    ClrComboboxModule,
+    ClrDatepickerModule,
+    ClrInputModule,
+    ClrModalModule,
+} from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-user-edit',
     templateUrl: './user-edit.component.html',
+    imports: [CommonModule, ReactiveFormsModule, ClrModalModule, ClrInputModule, ClrDatepickerModule, ClrComboboxModule, ClarityModule],
 })
 export class UserEditComponent implements OnInit, OnDestroy {
 
@@ -20,7 +29,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
     private _minDate: string;
     private _userGroups: Role[];
 
-    private _modalData$: Subject<{user: User}>;
+    private _modalData$: Subject<{user: User, connectedUserId: string}>;
     private _showEditModal = false;
     private _onSave$: EventEmitter<void> = new EventEmitter<void>();
 
@@ -34,7 +43,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
     }
 
     @Input()
-    set modalData$(value: Subject<{ user: User }>) {
+    set modalData$(value: Subject<{ user: User, connectedUserId: string }>) {
         this._modalData$ = value;
     }
 
@@ -60,7 +69,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
     }
 
     constructor(private _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
 
         this._form = new FormGroup({
             instanceQuota: new FormControl(null, Validators.required),
@@ -75,13 +84,13 @@ export class UserEditComponent implements OnInit, OnDestroy {
         this._modalData$.pipe(
             takeUntil(this._destroy$),
         ).subscribe(data => {
-            const {user} = data;
+            const {user, connectedUserId} = data;
             this._userId = user.id;
 
             const now = new Date();
             this._minDate = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
-            this._createFormFromUser(user);
+            this._createFormFromUser(user, connectedUserId);
             this._showEditModal = true;
         });
 
@@ -107,7 +116,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
         this._destroy$.unsubscribe();
     }
 
-    private _createFormFromUser(user: User): void {
+    private _createFormFromUser(user: User, connectedUserId: string): void {
         const {instanceQuota, activeUserRoles, groups} = user;
         const admin = activeUserRoles.find(userRole => userRole.role.name === 'ADMIN') != null;
         const guestRole = activeUserRoles.find(userRole => userRole.role.name === 'GUEST');
@@ -123,6 +132,12 @@ export class UserEditComponent implements OnInit, OnDestroy {
             guestExpiresAt: guestRoleExpiresAt,
             userGroups: [...groups],
         });
+
+        if (connectedUserId === user.id) {
+            this._form.get('admin').disable();
+        } else {
+            this._form.get('admin').enable();
+        }
     }
 
     public onCancel(): void {
@@ -130,8 +145,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
     }
 
     public submit(): void {
-
-        const {instanceQuota, admin, guest, guestExpiresAt, userGroups} = this._form.value;
+        const {instanceQuota, admin, guest, guestExpiresAt, userGroups} = this._form.getRawValue();
 
         let guestExpiresAtDate = null;
         if (guest && guestExpiresAt != null && guestExpiresAt !== '') {
@@ -159,7 +173,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
                 input
             },
         }).subscribe(() => {
-            this._notifierService.notify('success', 'Updated user successfully');
+            this._toastrService.success('Updated user successfully');
             this._showEditModal = false;
             this._onSave$.next();
         });

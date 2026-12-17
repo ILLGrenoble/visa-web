@@ -1,4 +1,5 @@
 import {Component, Input} from '@angular/core';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-dropdown-menu-item',
@@ -12,6 +13,7 @@ import {Component, Input} from '@angular/core';
       </span>
         </li>
     `,
+    standalone: false,
 })
 export class DropdownMenuItemComponent {
 

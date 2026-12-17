@@ -14,9 +14,17 @@
     }
 }
 
-.modal-footer {
-    &--space-between {
+.modal-header {
+    cursor: pointer;
+    position: relative;
+
+    .title {
         cursor: pointer;
-        justify-content: space-between;
+        position: relative;
     }
+}
+
+.modal-footer {
+    cursor: default;
+    justify-content: space-between;
 }

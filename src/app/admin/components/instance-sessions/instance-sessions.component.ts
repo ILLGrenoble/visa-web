@@ -1,11 +1,16 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
 import {Apollo} from 'apollo-angular';
-import {Instance} from 'app/core/graphql';
+import {Instance} from '../../graphql';
 import gql from 'graphql-tag';
 import {BehaviorSubject, Subject} from 'rxjs';
 import {map, takeUntil, tap} from 'rxjs/operators';
-import {InstanceDesktopSession} from '../../../core/graphql';
+import {InstanceDesktopSession} from '../../graphql';
 import * as Highcharts from "highcharts";
+import { CommonModule } from '@angular/common';
+import { ClarityModule, ClrDatagridModule } from '@clr/angular';
+import { TimeDurationPipe } from '@shared';
+import { HighchartsChartComponent } from 'highcharts-angular';
+import { FormsModule } from '@angular/forms';
 
 interface Sample {
     date: string,
@@ -13,10 +18,69 @@ interface Sample {
     sd: number,
 }
 
+
+const chartDefaultOptions: any = {
+    chart: {
+        type: 'line',
+        zoomType: 'x',
+        panning: true,
+        panKey: 'shift',
+        animation: false,
+        style: {
+            fontFamily: "Metropolis, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
+        }
+    },
+    plotOptions: {
+        series: {
+            marker: {
+                enabled: false,
+            }
+        },
+    },
+    title: {
+        style: {
+            fontSize: 14,
+            fontWeight: 'normal',
+        },
+        text: 'Instance and client network Round-Trip Times for each session',
+    },
+    subtitle: {
+        style: {
+            fontSize: 12,
+            // fontWeight: 'normal',
+        },
+        text: 'Instances times in black, client times are coloured'
+    },
+    xAxis: {
+        type: 'datetime',
+        dateTimeLabelFormats: {
+            day: '%e %b %Y',
+            week: '%e %b %Y',
+            month: '%b %Y',
+            year: '%Y'
+        },
+        tickPixelInterval: 200,
+        labels: {
+            style: {
+                fontSize: 12,
+                color: '#606060'
+            }
+        },
+        lineColor: '#a0a0a0',
+        tickColor: '#a0a0a0',
+    },
+    credits: {
+        enabled: false,
+    },
+    series: [],
+}
+
+
 @Component({
     selector: 'visa-admin-instance-sessions',
     templateUrl: './instance-sessions.component.html',
     styleUrls: ['./instance-sessions.component.scss'],
+    imports: [CommonModule, FormsModule, ClarityModule, ClrDatagridModule, TimeDurationPipe, HighchartsChartComponent],
 })
 export class InstanceSessionsComponent implements OnInit, OnDestroy {
 
@@ -26,13 +90,15 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
 
     private _instance: Instance;
     private _loading$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(true);
+
+    readonly loading = signal<boolean>(true);
+    readonly chartOptions = signal({...chartDefaultOptions});
+
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<boolean> = new BehaviorSubject<boolean>(true);
 
     private _separateRTTCharts: boolean = false;
-
     private _highcharts: typeof Highcharts = Highcharts;
-
     private _chart: Highcharts.Chart;
 
     chartCallback = (chart) => {
@@ -40,64 +106,6 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
     };
 
     private _selectedSessions = [];
-
-    private _chartDefaultOptions: any = {
-        chart: {
-            type: 'line',
-            zoomType: 'x',
-            panning: true,
-            panKey: 'shift',
-            animation: false,
-            style: {
-                fontFamily: "Metropolis, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
-            }
-        },
-        plotOptions: {
-            series: {
-                marker: {
-                    enabled: false,
-                }
-            },
-        },
-        title: {
-            style: {
-              fontSize: 14,
-                fontWeight: 'normal',
-            },
-            text: 'Instance and client network Round-Trip Times for each session',
-        },
-        subtitle: {
-            style: {
-                fontSize: 12,
-                // fontWeight: 'normal',
-            },
-            text: 'Instances times in black, client times are coloured'
-        },
-        xAxis: {
-            type: 'datetime',
-            dateTimeLabelFormats: {
-                day: '%e %b %Y',
-                week: '%e %b %Y',
-                month: '%b %Y',
-                year: '%Y'
-            },
-            tickPixelInterval: 200,
-            labels: {
-                style: {
-                    fontSize: 12,
-                    color: '#606060'
-                }
-            },
-            lineColor: '#a0a0a0',
-            tickColor: '#a0a0a0',
-        },
-        credits: {
-            enabled: false,
-        },
-        series: [],
-    }
-
-    private _chartOptions = {...this._chartDefaultOptions};
 
     get refresh$(): Subject<boolean> {
         return this._refresh$;
@@ -116,10 +124,6 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
         this._sessions = value;
     }
 
-    get loading(): boolean {
-        return this._loading$.getValue();
-    }
-
     @Input()
     public get instance(): Instance {
         return this._instance;
@@ -127,14 +131,6 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
 
     public set instance(instance: Instance) {
         this._instance = instance;
-    }
-
-    get highcharts(): typeof Highcharts {
-        return this._highcharts;
-    }
-
-    get chartOptions(): any {
-        return this._chartOptions;
     }
 
     get separateRTTCharts(): boolean {
@@ -152,10 +148,11 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
 
     public ngOnInit(): void {
         this._highcharts.setOptions({
-            time: {useUTC: false},
+            time: {timezone: undefined},
         })
 
         this._loading$.pipe(takeUntil(this._destroy$)).subscribe(loading => {
+            this.loading.set(loading);
             if (this._chart) {
                 if (loading) {
                     this._chart.showLoading();
@@ -247,11 +244,11 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
     }
 
     private createChartData(): void {
-        this._chartOptions = {...this._chartDefaultOptions};
-        this._chartOptions.series = [];
+        const chartOptions = {...chartDefaultOptions};
+        chartOptions.series = [];
 
         const clientRttAxis = this._separateRTTCharts ? 1 : 0;
-        this._chartOptions.yAxis = this._separateRTTCharts ? [{
+        chartOptions.yAxis = this._separateRTTCharts ? [{
                 title: {
                     text: 'Instance RTT / ms',
                 },
@@ -294,7 +291,7 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
                     .map(sample => {
                         return { x: Date.parse(sample.date), y: +sample.mean.toFixed(2) };
                     });
-                this._chartOptions.series.push({ name: `Instance RTT (ms) for Session ${sessionId}`, visible: includeSession, data: rttData, type: 'line', showInLegend: false, color: '#000', yAxis: 0 });
+                chartOptions.series.push({ name: `Instance RTT (ms) for Session ${sessionId}`, visible: includeSession, data: rttData, type: 'line', showInLegend: false, color: '#000', yAxis: 0 });
             }
         });
 
@@ -307,9 +304,11 @@ export class InstanceSessionsComponent implements OnInit, OnDestroy {
                     .map(sample => {
                         return { x: Date.parse(sample.date), y: +sample.mean.toFixed(2) };
                     });
-                this._chartOptions.series.push({ name: `Client RTT (ms) for Session ${sessionId}`, visible: includeSession, data: rttData, type: 'line', showInLegend: false, yAxis: clientRttAxis });
+                chartOptions.series.push({ name: `Client RTT (ms) for Session ${sessionId}`, visible: includeSession, data: rttData, type: 'line', showInLegend: false, yAxis: clientRttAxis });
             }
         });
+
+        this.chartOptions.set(chartOptions);
 
         if (this._chart) {
             this._chart.zoomOut();

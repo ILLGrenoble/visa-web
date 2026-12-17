@@ -1,16 +1,19 @@
 import {Component, OnInit } from '@angular/core';
 import {Title} from '@angular/platform-browser';
-import {Router} from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ClarityIcons, clockIcon, ClrIcon, displayIcon, wrenchIcon } from '@clr/angular';
+import { NotificationBadgeComponent } from '@shared';
 
 @Component({
     selector: 'visa-compute-admin-header',
     styleUrls: ['./compute-header.component.scss'],
     templateUrl: './compute-header.component.html',
+    imports: [ClrIcon, RouterLink, RouterLinkActive, NotificationBadgeComponent],
 })
 export class ComputeHeaderComponent implements OnInit {
 
     constructor(private router: Router, private titleService: Title) {
-        this.router = router;
+        ClarityIcons.addIcons(displayIcon, wrenchIcon, clockIcon)
     }
 
     public ngOnInit(): void {

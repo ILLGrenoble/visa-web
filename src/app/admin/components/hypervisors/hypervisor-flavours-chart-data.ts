@@ -1,4 +1,4 @@
-import {Flavour} from "../../../core/graphql";
+import {Flavour} from "../../graphql";
 
 export type FlavourStats = {
     flavour: Flavour;

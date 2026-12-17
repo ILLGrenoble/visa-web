@@ -10,29 +10,29 @@
             </div>
         </div>
 
-        <div class="instance-state" *ngIf="['ERROR', 'UNKNOWN', 'STOPPED', 'DELETED'].includes(instance.state)">
+        <div class="instance-state" *ngIf="['ERROR', 'UNKNOWN', 'STOPPED', 'DELETED'].includes(instanceState())">
             <span class="instance-state--icon">
                 <span class="instance-state-indicator instance-state-indicator--danger"></span>
             </span>
             <span>
-                {{instance.state | lowercase}}
+                {{instanceState() | lowercase}}
             </span>
         </div>
-        <div class="instance-state" *ngIf="['UNAVAILABLE'].includes(instance.state)">
+        <div class="instance-state" *ngIf="['UNAVAILABLE'].includes(instanceState())">
             <span class="instance-state--icon">
                 <span class="instance-state-indicator instance-state-indicator"></span>
             </span>
             <span>
-                {{instance.state | lowercase}}
+                {{instanceState() | lowercase}}
             </span>
         </div>
-        <div class="instance-state" *ngIf="['PARTIALLY_ACTIVE'].includes(instance.state)">
+        <div class="instance-state" *ngIf="['PARTIALLY_ACTIVE'].includes(instanceState())">
             <img src="/assets/images/spinner.svg" class="instance-state--icon"/>
             <span>
                 active
             </span>
         </div>
-        <div class="instance-state" *ngIf="['ACTIVE', 'ACTIVE_MIGRATING'].includes(instance.state)">
+        <div class="instance-state" *ngIf="['ACTIVE', 'ACTIVE_MIGRATING'].includes(instanceState())">
             <span class="instance-state--icon">
                 <span class="instance-state-indicator instance-state-indicator--success"></span>
             </span>
@@ -40,10 +40,10 @@
                 active
             </span>
         </div>
-        <div class="instance-state" *ngIf="['STARTING', 'REBOOTING', 'BUILDING', 'STOPPING', 'DELETING', 'MIGRATING'].includes(instance.state)">
+        <div class="instance-state" *ngIf="['STARTING', 'REBOOTING', 'BUILDING', 'STOPPING', 'DELETING', 'MIGRATING'].includes(instanceState())">
             <img src="/assets/images/spinner.svg" class="instance-state--icon"/>
             <span>
-                {{instance.state | lowercase}}
+                {{instanceState() | lowercase}}
             </span>
         </div>
     </div>
@@ -60,19 +60,19 @@
             <div *ngIf="willExpireWarning() || willExpireCritical()">
                 <div [ngClass]="{'instance-card-expiration-1': willExpireCritical(), 'instance-card-expiration-24': willExpireWarning()}" class="instance-card-expiration">
                     <div class="instance-card-expiration-details">
-                        <clr-icon [ngClass]="{'instance-card-expiration-1-warning': willExpireCritical(), 'instance-card-expiration-24-warning': willExpireWarning()}" class="is-solid" shape="danger"  size="24"></clr-icon>
+                        <clr-icon [ngClass]="{'instance-card-expiration-1-warning': willExpireCritical(), 'instance-card-expiration-24-warning': willExpireWarning()}" solid=true shape="exclamation-circle"  size="24"></clr-icon>
                         <div [ngClass]="{'instance-card-expiration-1-warning': willExpireCritical(), 'instance-card-expiration-24-warning': willExpireWarning()}" class="instance-card-expiration__text">
                             WARNING!
                         </div>
                         <span *ngIf="willExpireFromInactivity()" class="instance-card-expiration__info">
-                            This instance is scheduled to be deleted <b>{{expirationCountdown}}</b>. Connect to the instance to extend its lifetime.
+                            This instance is scheduled to be deleted <b>{{expirationCountdown()}}</b>. Connect to the instance to extend its lifetime.
                         </span>
                         <span *ngIf="!willExpireFromInactivity()" class="instance-card-expiration__info">
-                            This instance will be deleted <b>{{expirationCountdown}}</b> due to reaching the end of its lifetime
+                            This instance will be deleted <b>{{expirationCountdown()}}</b> due to reaching the end of its lifetime
                         </span>
                     </div>
-                    <button *ngIf="canRequestExtension()" class="instance-card-button" (click)="requestExtension($event)" [disabled]="extensionState == 'PENDING'">
-                        <clr-icon shape="pencil" class="is-solid"> </clr-icon> Request extension
+                    <button *ngIf="canRequestExtension()" class="instance-card-button" (click)="requestExtension($event)" [disabled]="extensionState() == 'PENDING'">
+                        <clr-icon shape="pencil" solid=true> </clr-icon> Request extension
                     </button>
                 </div>
             </div>
@@ -95,18 +95,18 @@
                         </span>
                     </div>
                     <div class="instance-text">Instance <b>{{instance.id}}</b>
-                        <span *ngIf="user?.admin && instance.ipAddress"> (<b>{{instance.ipAddress}}</b>)</span> created on
+                        <span *ngIf="user?.admin && instanceIpAddress()"> (<b>{{instanceIpAddress()}}</b>)</span> created on
                         <clr-tooltip>
                             <span clrTooltipTrigger><b>{{instance.createdAt | date}}</b></span>
                             <clr-tooltip-content clrPosition="top-right" clrSize="sm" *clrIfOpen>
                                 <span>{{ instance.createdAt | date:'MMM d, y, h:mm a' }}</span>
                             </clr-tooltip-content>
                         </clr-tooltip>
-                        <span *ngIf="instance.expirationDate"> and due to expire on
+                        <span *ngIf="instanceExpirationDate()"> and due to expire on
                             <clr-tooltip>
-                                <span clrTooltipTrigger><b>{{instance.expirationDate | date}}</b></span>
+                                <span clrTooltipTrigger><b>{{instanceExpirationDate() | date}}</b></span>
                                 <clr-tooltip-content clrPosition="top-right" clrSize="sm" *clrIfOpen>
-                                    <span>{{ instance.expirationDate | date:'MMM d, y, h:mm a' }}</span>
+                                    <span>{{ instanceExpirationDate() | date:'MMM d, y, h:mm a' }}</span>
                                 </clr-tooltip-content>
                             </clr-tooltip>
 
@@ -125,11 +125,11 @@
 
                 <div class="instance-actions">
                     <div class="instance-card-dropdown" #dropdown>
-                        <button [disabled]="['DELETING', 'DELETED'].includes(instance.state)"
+                        <button [disabled]="['DELETING', 'DELETED'].includes(instanceState())"
                                 class="instance-card-button" (click)="toggleSettings()">
-                            <clr-icon shape="cog" class="is-solid"></clr-icon>Settings
+                            <clr-icon shape="cog" solid=true></clr-icon>Settings
                         </button>
-                        <div class="instance-card-dropdown-menu" *ngIf="isSettingsOpen">
+                        <div class="instance-card-dropdown-menu" *ngIf="isSettingsOpen()">
                             <ul class="instance-card-dropdown-list">
                                 <li class="instance-card-dropdown-list-item">
                                     <a class="instance-card-dropdown-list-item-link"
@@ -189,18 +189,18 @@
                 <div *ngIf="instance.membership.isRole('OWNER')">
                     <div *ngIf="!multiEnvAvailable()" class="instance-access">
                         <button class="instance-access-btn" [routerLink]="['/instances', instance.uid]"
-                                [disabled]="!canConnect"><clr-icon shape="display" class="is-solid"></clr-icon> Connect
+                                [disabled]="!canConnect()"><clr-icon shape="display" solid=true></clr-icon> Connect
                         </button>
                     </div>
 
                     <div *ngIf="multiEnvAvailable()" class="instance-access">
                         <button class="instance-access-btn instance-access-btn-left" [routerLink]="['/instances', instance.uid]"
-                                [disabled]="!canConnect"><clr-icon shape="display" class="is-solid" style="margin-right: 4px"></clr-icon> Connect
+                                [disabled]="!canConnect()"><clr-icon shape="display" solid=true style="margin-right: 4px"></clr-icon> Connect
                         </button>
                         <visa-dropdown-menu toggleClass="instance-access-btn instance-access-btn-right">
                             <visa-dropdown-menu-button>&#9662;</visa-dropdown-menu-button>
                             <visa-dropdown-menu-item [routerLink]="['/instances', instance.uid]">
-                                <clr-icon shape="display" class="is-solid" style="margin-right: 8px"></clr-icon>Remote Desktop
+                                <clr-icon shape="display" solid=true style="margin-right: 8px"></clr-icon>Remote Desktop
                             </visa-dropdown-menu-item>
                             <visa-dropdown-menu-item *ngIf="canAccessJupyter()" [routerLink]="['/instances', instance.uid, 'jupyter']">
                                 <div style="margin-right: 8px">
@@ -212,8 +212,8 @@
                     </div>
                 </div>
                 <div *ngIf="!instance.membership.isRole('OWNER')" class="instance-access">
-                    <button class="instance-access-btn" [routerLink]="['/instances', instance.uid]" [disabled]="!canConnect">
-                        <clr-icon shape="display" class="is-solid"></clr-icon> Connect
+                    <button class="instance-access-btn" [routerLink]="['/instances', instance.uid]" [disabled]="!canConnect()">
+                        <clr-icon shape="display" solid=true></clr-icon> Connect
                     </button>
                 </div>
 

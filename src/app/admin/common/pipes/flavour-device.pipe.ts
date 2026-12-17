@@ -1,6 +1,6 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
-import {FlavourDevice} from "../../../core/graphql";
+import {FlavourDevice} from "../../graphql";
 
 @Pipe({name: 'flavourDevice'})
 export class FlavourDevicePipe implements PipeTransform {

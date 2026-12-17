@@ -1,16 +1,39 @@
-import {Component, Inject, Input, OnInit} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {AccountService, ConfigService, Instance, Member, PersonalAccessToken, User} from '@core';
+import { Component, Inject, Input, OnInit, signal } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+    AccountService,
+    ConfigService,
+    Configuration,
+    Instance,
+    Member,
+    PersonalAccessToken,
+    User,
+} from '@core';
 import {Observable} from 'rxjs';
 import {filter, map} from 'rxjs/operators';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { NgSelectModule } from '@ng-select/ng-select';
+import {
+    ClarityIcons,
+    ClarityModule,
+    ClrIcon,
+    copyToClipboardIcon,
+    exclamationTriangleIcon,
+    trashIcon,
+} from '@clr/angular';
+import { FormsModule } from '@angular/forms';
+import { NgPipesModule } from 'ngx-pipes';
 
 @Component({
     selector: 'visa-instance-list-members-dialog',
     templateUrl: 'members.component.html',
     styleUrls: ['./members.component.scss'],
+    imports: [CommonModule, MatDialogModule, NgSelectModule, ClrIcon, ClarityModule, FormsModule, NgPipesModule],
 })
 export class MembersDialog implements OnInit {
+
+    private _configuration: Configuration;
 
     @Input()
     public instance: Instance;
@@ -21,8 +44,9 @@ export class MembersDialog implements OnInit {
     public selectedUser: User;
     public selectedSupportUser: User;
 
-    public members: Member[];
-    public personalAccessTokens: PersonalAccessToken[];
+    public members = signal<Member[]>(null);
+    public personalAccessTokens = signal<PersonalAccessToken[]>(null);
+
 
     public roles = [
         {
@@ -41,22 +65,24 @@ export class MembersDialog implements OnInit {
     public selectedRole = this.roles[1];
     public selectedSupportRole = this.roles[1];
 
-    public publicAccessTokenEnabled: boolean;
+    public publicAccessTokenEnabled = signal<boolean>(false);
+    public instanceHasPublicAccessToken = signal<boolean>(false);
     public publicAccessRole = this.roles[1];
     public showPublicAccessToken = false;
 
     constructor(private accountService: AccountService,
-                private configService: ConfigService,
-                private notifierService: NotifierService,
+                configService: ConfigService,
+                private toastr: ToastrService,
                 private dialogRef: MatDialogRef<MembersDialog>,
                 @Inject(MAT_DIALOG_DATA)
-                private data: { instance: Instance }) {
+                data: { instance: Instance }) {
+
+        ClarityIcons.addIcons(exclamationTriangleIcon, copyToClipboardIcon, trashIcon);
 
         configService.configuration$().subscribe(configuration => {
-            this.instance = data.instance;
+            this._configuration = configuration;
+            this.updateInstance(data.instance);
             this.showPublicAccessToken = configuration.instance.publicAccessTokenEnabled;
-            this.publicAccessTokenEnabled = this.instance.publicAccessToken != null && configuration.instance.publicAccessTokenEnabled;
-            this.publicAccessRole = this.instance.publicAccessRole != null ? this.roles.find(role => role.id === this.instance.publicAccessRole) : this.roles[1];
         })
     }
 
@@ -142,18 +168,19 @@ export class MembersDialog implements OnInit {
     }
 
     private isMember(user: User): Member {
-        return this.members.find((member) => member.user.id === user.id);
+        return this.members().find((member) => member.user.id === user.id);
     }
 
     private showNotification(text: string): void {
-        this.notifierService.notify('success', text);
+        this.toastr.success(text);
     }
 
     private loadUsers(): void {
-        this.$users = this.accountService.getExperimentalTeamForInstance(this.instance).pipe(map((data) => {
-            if (data.length > 0) {
-                return data.map(this.toOption);
+        this.$users = this.accountService.getExperimentalTeamForInstance(this.instance).pipe(map((users: User[]) => {
+            if (users.length > 0) {
+                return users.map(this.toOption);
             }
+            return [];
         }));
     }
 
@@ -165,13 +192,13 @@ export class MembersDialog implements OnInit {
 
     private loadMembers(): void {
         this.accountService.getMembersForInstance(this.instance).subscribe((members) => {
-            this.members = members;
+            this.members.set(members);
         });
     }
 
     private loadPersonalAccessTokens(): void {
         this.accountService.getPersonalAccessTokens(this.instance).subscribe((tokens) => {
-            this.personalAccessTokens = tokens;
+            this.personalAccessTokens.set(tokens);
         });
     }
 
@@ -199,34 +226,32 @@ export class MembersDialog implements OnInit {
             unrestrictedAccess: this.instance.unrestrictedAccess,
             vdiProtocolId: this.instance.vdiProtocol.id,
         }).subscribe((instance) => {
-            this.instance = instance;
+            this.updateInstance(instance);
             this.showNotification('Member access has been updated');
         });
     }
 
     public onPublicAccessTokenToggled(): void {
-        if (this.publicAccessTokenEnabled) {
+        if (this.publicAccessTokenEnabled()) {
             this.accountService.createPublicAccessToken(this.instance, this.publicAccessRole.id).subscribe({
                 next: (instance) => {
-                    this.instance = instance;
-                    this.publicAccessTokenEnabled = instance.publicAccessToken != null;
+                    this.updateInstance(instance);
                     this.showNotification('The public access link is active for this instance');
                 },
                 error: () => {
-                    this.publicAccessTokenEnabled = false;
-                    this.notifierService.notify('error', 'Could not activate the public access link for this instance');
+                    this.publicAccessTokenEnabled.set(false);
+                    this.toastr.error('Could not activate the public access link for this instance');
                 }
             });
         } else {
             this.accountService.deletePublicAccessToken(this.instance).subscribe({
                 next: (instance) => {
-                    this.instance = instance;
-                    this.publicAccessTokenEnabled = instance.publicAccessToken != null;
+                    this.updateInstance(instance);
                     this.showNotification('The public access link was removed for this instance');
                 },
                 error: () => {
-                    this.publicAccessTokenEnabled = true;
-                    this.notifierService.notify('error', 'Could not deactivate the public access link for this instance');
+                    this.publicAccessTokenEnabled.set(true);
+                    this.toastr.error('Could not deactivate the public access link for this instance');
                 }
             });
 
@@ -234,14 +259,14 @@ export class MembersDialog implements OnInit {
     }
 
     public onPublicAccessRoleChanged(): void {
-        if (this.publicAccessTokenEnabled) {
+        if (this.publicAccessTokenEnabled()) {
             this.accountService.updatePublicAccessToken(this.instance, this.publicAccessRole.id).subscribe({
                 next: (instance) => {
-                    this.instance = instance;
+                    this.updateInstance(instance);
                     this.showNotification('The public access link has been updated');
                 },
                 error: () => {
-                    this.notifierService.notify('error', 'Could not update the public access link');
+                    this.toastr.error('Could not update the public access link');
                 }
             });
         }
@@ -252,15 +277,17 @@ export class MembersDialog implements OnInit {
     }
 
     public createPersonalAccessToken(): void {
-        const tokenId = this.personalAccessTokens.length > 0 ? this.personalAccessTokens[length - 1].id + 1 : 1;
+        const nTokens = this.personalAccessTokens().length;
+        const tokenId = nTokens > 0 ? this.personalAccessTokens()[nTokens - 1].id + 1 : 1;
         const tokenName = `Instance invitation link ${tokenId}`;
         this.accountService.createPersonalAccessToken(this.instance, tokenName, this.roles[1].id).subscribe({
             next: (token) => {
-                this.personalAccessTokens.push(token);
+                const tokens = [...this.personalAccessTokens(), token];
+                this.personalAccessTokens.set(tokens);
                 this.showNotification('The personal invitation link has been created');
             },
             error: () => {
-                this.notifierService.notify('error', 'Could not create a personal invitation link');
+                this.toastr.error('Could not create a personal invitation link');
             }
         });
     }
@@ -268,13 +295,13 @@ export class MembersDialog implements OnInit {
     public onPersonalAccessTokenChanged(token: PersonalAccessToken): void {
         this.accountService.updatePersonalAccessToken(this.instance, token).subscribe({
             next: (token) => {
-                const existingToken = this.personalAccessTokens.find((it) => it.id === token.id);
+                const existingToken = this.personalAccessTokens().find((it) => it.id === token.id);
                 existingToken.name = token.name;
                 existingToken.role = token.role;
                 this.showNotification('Updated the personal invitation link');
             },
             error: () => {
-                this.notifierService.notify('error', 'Could not update the personal invitation link');
+                this.toastr.error('Could not update the personal invitation link');
             }
         });
     }
@@ -282,17 +309,25 @@ export class MembersDialog implements OnInit {
     public deletePersonalAccessUrlToClipboard(token: PersonalAccessToken): void {
         this.accountService.deletePersonalAccessToken(this.instance, token.id).subscribe({
             next: () => {
-                this.personalAccessTokens = this.personalAccessTokens.filter((it) => it.id !== token.id);
+                this.personalAccessTokens.set(this.personalAccessTokens().filter((it) => it.id !== token.id));
                 this.showNotification('Deleted the personal invitation link');
             },
             error: () => {
-                this.notifierService.notify('error', 'Could not delete the personal invitation link');
+                this.toastr.error('Could not delete the personal invitation link');
             }
         });
     }
 
     public copyPersonalAccessUrlToClipboard(token: PersonalAccessToken): void {
         this.copyTokenLink(token.token);
+    }
+
+    private updateInstance(instance: Instance): void {
+        this.instance = instance;
+        this.publicAccessTokenEnabled.set(instance.publicAccessToken != null);
+        this.instanceHasPublicAccessToken.set(instance.publicAccessToken != null);
+        this.publicAccessTokenEnabled.set(this.instance.publicAccessToken != null && this._configuration.instance.publicAccessTokenEnabled);
+        this.publicAccessRole = this.instance.publicAccessRole != null ? this.roles.find(role => role.id === this.instance.publicAccessRole) : this.roles[1];
     }
 
     private copyTokenLink(token: string): void {
@@ -310,7 +345,7 @@ export class MembersDialog implements OnInit {
         navigator.clipboard.writeText(link).then(() => {
             this.showNotification('Link copied to the clipboard');
         }, () => {
-            this.notifierService.notify('error', 'Failed to copy link to the clipboard');
+            this.toastr.error('Failed to copy link to the clipboard');
         });
     }
 
@@ -337,7 +372,7 @@ export class MembersDialog implements OnInit {
         if (successful) {
             this.showNotification('Link copied to the clipboard');
         } else {
-            this.notifierService.notify('error', 'Failed to copy link to the clipboard');
+            this.toastr.error('Failed to copy link to the clipboard');
         }
 
         document.body.removeChild(textArea);

@@ -4,6 +4,6 @@ export * from './guards';
 export * from './state';
 export * from './actions';
 export * from './resolvers';
-export * from './core.module';
 export * from './actions';
 export * from './reducers';
+export * from './interceptors';

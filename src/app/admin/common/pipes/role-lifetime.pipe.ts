@@ -1,6 +1,6 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
-import {RoleLifetime} from "../../../core/graphql";
+import {RoleLifetime} from "../../graphql";
 import {formatDuration} from "../utils";
 
 @Pipe({name: 'roleLifetime'})

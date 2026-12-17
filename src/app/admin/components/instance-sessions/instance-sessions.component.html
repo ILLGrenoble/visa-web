@@ -13,7 +13,7 @@
         </div>
 
         <div>
-            <clr-datagrid [clrDgLoading]="loading">
+            <clr-datagrid [clrDgLoading]="loading()">
                 <clr-dg-column>ID</clr-dg-column>
                 <clr-dg-column>User</clr-dg-column>
                 <clr-dg-column>Role</clr-dg-column>
@@ -31,9 +31,8 @@
     </div>
     <div *ngIf="instance.vdiProtocol.name == 'WEBX'" class="instance-sessions-network-chart">
 
-        <highcharts-chart [options]="chartOptions"
-                          [Highcharts]="highcharts"
-                          [callbackFunction]="chartCallback"
+        <highcharts-chart [options]="chartOptions()"
+                          (chartInstance)="chartCallback($event)"
                           class="instance-session-network-highcharts"
         >
         </highcharts-chart>

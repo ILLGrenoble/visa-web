@@ -5,7 +5,8 @@ import { Component } from '@angular/core';
     host: { class: 'ngx-remote-desktop-message'},
     template: `
         <ng-content></ng-content>
-    `
+    `,
+    standalone: false,
 })
 export class ErrorMessageComponent {
 }
