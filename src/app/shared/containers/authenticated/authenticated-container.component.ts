@@ -68,6 +68,7 @@ export class AuthenticatedContainerComponent implements OnInit, OnDestroy {
         this.user$.pipe(filter(user => user.id === '0')).subscribe(() => {
             this.dialog.open(InvalidAccountDialogComponent, {
                 width: '550px',
+                maxWidth: 'none',
             });
         });
 

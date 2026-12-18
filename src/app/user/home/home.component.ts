@@ -170,7 +170,9 @@ export class HomeComponent implements OnInit, OnDestroy {
         if (notifications.length > 0) {
             const oldestNotification = notifications[0];
             const dialogRef = this.dialog.open(UserNotificationDialog, {
-                width: '700px', data: { notification: oldestNotification },
+                width: '700px',
+                maxWidth: 'none',
+                data: { notification: oldestNotification },
             });
 
             dialogRef.componentInstance.onAck$.subscribe(() => {

@@ -105,6 +105,14 @@ html {
     border-color: hsl(198, 0%, 55%);
 }
 
+.mdc-dialog {
+    .modal-footer {
+        //padding-top: 20px;
+        padding: 20px 0;
+    }
+
+}
+
 .modal {
     --clr-modal-title-font-size: 22px;
     --clr-modal-title-font-weight: 300;
@@ -122,9 +130,8 @@ html {
 
 
     .modal-footer {
-        //display: flex;
-        //justify-content: flex-end;
-        padding-top: 12px;
+        padding: 20px 24px;
+        //padding: 20px 0;
     }
 
     .modal-header--accessible {

@@ -131,6 +131,7 @@ export class PrinterComponent implements OnInit, OnDestroy {
                     this._dialog.open(PrintDialogFailComponent, {
                         height: 'auto',
                         width: '640px',
+                        maxWidth: 'none',
                         id,
                         data: {jobId: jobId}
                     });
