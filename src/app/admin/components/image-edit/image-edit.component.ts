@@ -138,24 +138,24 @@ export class ImageEditComponent implements OnInit, OnDestroy {
             ),
         });
 
-        // this._form.get('defaultVdiProtocol')?.valueChanges.subscribe(() => {
-        //     this._form.get('secondaryVdiProtocol')?.updateValueAndValidity();
-        // });
-        //
-        // this._form.get('protocols')?.valueChanges.subscribe(protocols => {
-        //     if (protocols) {
-        //         const availableGuacamoleProtocols = protocols.filter(protocol => ['RDP', 'VNC'].includes(protocol.name));
-        //         if (availableGuacamoleProtocols.length === 1) {
-        //             this._form.controls.secondaryVdiProtocol.setValue(availableGuacamoleProtocols[0]);
-        //         }
-        //         if (availableGuacamoleProtocols.length === 0) {
-        //             this._form.controls.secondaryVdiProtocol.setValue(null);
-        //         }
-        //
-        //     } else {
-        //         this._form.controls.secondaryVdiProtocol.setValue(null);
-        //     }
-        // });
+        this._form.get('defaultVdiProtocol')?.valueChanges.subscribe(() => {
+            this._form.get('secondaryVdiProtocol')?.updateValueAndValidity();
+        });
+
+        this._form.get('protocols')?.valueChanges.subscribe(protocols => {
+            if (protocols) {
+                const availableGuacamoleProtocols = protocols.filter(protocol => ['RDP', 'VNC'].includes(protocol.name));
+                if (availableGuacamoleProtocols.length === 1) {
+                    this._form.controls.secondaryVdiProtocol.setValue(availableGuacamoleProtocols[0]);
+                }
+                if (availableGuacamoleProtocols.length === 0) {
+                    this._form.controls.secondaryVdiProtocol.setValue(null);
+                }
+
+            } else {
+                this._form.controls.secondaryVdiProtocol.setValue(null);
+            }
+        });
     }
 
     public ngOnInit(): void {
