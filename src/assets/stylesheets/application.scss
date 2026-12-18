@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use "sass:string";
 
 $clr-forms-field-font-size: 0.75rem;
 
@@ -97,6 +98,20 @@ html {
     --clr-thead-bgcolor: #fafafa;
 }
 
+
+@each $space in (5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 75, 100) {
+    @each $side in (top, bottom, left, right) {
+        .m-#{string.slice($side, 0, 1)}-#{$space} {
+            margin-#{$side}: #{$space}px !important;
+        }
+
+        .p-#{string.slice($side, 0, 1)}-#{$space} {
+            padding-#{$side}: #{$space}px !important;
+        }
+    }
+}
+
+
 .label {
     font-size: 0.55rem;
     line-height: 0.6rem;
@@ -110,7 +125,6 @@ html {
         //padding-top: 20px;
         padding: 20px 0;
     }
-
 }
 
 .modal {
