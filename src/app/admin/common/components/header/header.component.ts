@@ -1,12 +1,27 @@
 import {Component, OnDestroy, OnInit, Output} from '@angular/core';
 import {Title} from '@angular/platform-browser';
-import {Router} from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {Subject, timer} from 'rxjs';
 import {filter, takeUntil} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import {
+    calendarIcon,
+    ClarityIcons, ClarityModule,
+    cloudIcon,
+    ClrIcon,
+    cogIcon,
+    cpuIcon,
+    dashboardIcon,
+    syncIcon,
+    usersIcon,
+} from '@clr/angular';
+import { NotificationBadgeComponent } from '@shared';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-admin-header',
     templateUrl: './header.component.html',
+    imports: [CommonModule, FormsModule, ClrIcon, ClarityModule, RouterLink, RouterLinkActive, NotificationBadgeComponent],
 })
 export class HeaderComponent implements OnInit , OnDestroy{
 
@@ -18,14 +33,6 @@ export class HeaderComponent implements OnInit , OnDestroy{
     private _autoRefresh = false;
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
-
-    get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
-    }
 
     get autoRefresh(): boolean {
         return this._autoRefresh;
@@ -46,7 +53,7 @@ export class HeaderComponent implements OnInit , OnDestroy{
     }
 
     constructor(private router: Router, private titleService: Title) {
-        this.router = router;
+        ClarityIcons.addIcons(dashboardIcon, cpuIcon, cloudIcon, calendarIcon, usersIcon, cogIcon, syncIcon);
     }
 
     public handleRefresh(): void {
@@ -63,8 +70,8 @@ export class HeaderComponent implements OnInit , OnDestroy{
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
     public ngOnInit(): void {
@@ -75,7 +82,7 @@ export class HeaderComponent implements OnInit , OnDestroy{
 
         timer(1, 30000)
             .pipe(
-                takeUntil(this.destroy$),
+                takeUntil(this._destroy$),
                 filter(() => this.autoRefresh),
             )
             .subscribe(() => this.refresh$.next());

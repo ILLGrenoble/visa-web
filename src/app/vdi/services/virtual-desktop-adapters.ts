@@ -10,8 +10,8 @@ export class MouseState {
 }
 
 export abstract class KeyboardAdapter {
-    abstract set onkeyup(handler: (keysym: number) => boolean);
-    abstract set onkeydown(handler: (keysym: number) => boolean);
+    abstract set onkeyup(handler: (keysym: number) => void);
+    abstract set onkeydown(handler: (keysym: number) => void);
     abstract reset(): void;
     abstract dispose(): void;
 }

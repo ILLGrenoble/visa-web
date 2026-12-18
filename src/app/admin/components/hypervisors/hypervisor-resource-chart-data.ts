@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 
 const hex2rgb = (hex) => {
     const r = parseInt(hex.slice(1, 3), 16);
@@ -16,77 +17,83 @@ const rgbToHex = (r, g, b) => {
     return "#" + componentToHex(r) + componentToHex(g) + componentToHex(b);
 }
 
+const defaultOptions = {
+    chart: {
+        type: 'pie',
+    },
+    title: {
+        text: '',
+    },
+    subtitle: {
+        floating: false,
+        useHTML: true,
+        align: 'center' as const,
+        verticalAlign: 'middle' as const,
+        y: 16,
+    },
+    plotOptions: {
+        series: {
+            borderRadius: 0,
+            allowPointSelect: false,
+            // cursor: 'pointer',
+            showInLegend: false,
+            states: {
+                hover: {
+                    enabled: false,
+                }
+            }
+        },
+    },
+    credits: {
+        enabled: false,
+    },
+    tooltip: {
+        enabled: false,
+        // style: {
+        //     backgroundColor: '#ffffff',
+        //     fontSize: '12px',
+        // },
+        // formatter: function () {
+        //     return `<span>${this.series.name}<br>${this.key}: <b>${this.y}</b></span>`;
+        // },
+        // useHTML: true,
+    },
+    series: [{
+        type: 'pie',
+        colorByPoint: true,
+        allowPointSelect: false,
+        innerSize: '75%',
+        borderColor: '#cccccc',
+        dataLabels: {
+            enabled: false
+        },
+        data: [],
+    }],
+};
+
 export class HypervisorResourceChartData {
 
 
-    private _options: any = {
-        chart: {
-            type: 'pie',
-        },
-        title: {
-            text: '',
-        },
-        subtitle: {
-            text: this.getSubtitle(),
-            floating: true,
-            useHTML: true,
-            verticalAlign: 'middle',
-            y: 12,
-        },
-        plotOptions: {
-            series: {
-                borderRadius: 0,
-                allowPointSelect: false,
-                // cursor: 'pointer',
-                showInLegend: false,
-                states: {
-                    hover: {
-                        enabled: false,
-                    }
-                }
-            },
-        },
-        credits: {
-            enabled: false,
-        },
-        tooltip: {
-            enabled: false,
-            // style: {
-            //     backgroundColor: '#ffffff',
-            //     fontSize: '12px',
-            // },
-            // formatter: function () {
-            //     return `<span>${this.series.name}<br>${this.key}: <b>${this.y}</b></span>`;
-            // },
-            // useHTML: true,
-        },
-        series: [{
-            type: 'pie',
-            colorByPoint: true,
-            allowPointSelect: false,
-            innerSize: '75%',
-            borderColor: '#cccccc',
-            dataLabels: {
-                enabled: false
-            },
-            data: [],
-        }],
-    }
-
-    get options(): any {
-        return this._options;
-    }
+    readonly options = signal(defaultOptions);
 
     constructor(private _resource: string, private _total: number, private _used: number, private _enabled: boolean) {
-        this._options.series[0] = {
-            ...this._options.series[0],
-            name: this._resource,
-            data: [
-                { name: 'used', y: Math.floor(this._used), color: this.getSeverityColour(this._used / this._total)},
-                { name: 'available', y: Math.floor(this._total - this._used), color: '#ffffff'},
-            ]
-        }
-        this._options.series[0].borderColor = this._enabled ? '#cccccc' : '#dddddd';
+        const options = {
+            ...defaultOptions,
+            subtitle: {
+                ...defaultOptions.subtitle,
+                text: this.getSubtitle()
+            },
+            series: [{
+                ...defaultOptions.series[0],
+                name: this._resource,
+                data: [
+                    { name: 'used', y: Math.floor(this._used), color: this.getSeverityColour(this._used / this._total)},
+                    { name: 'available', y: Math.floor(this._total - this._used), color: '#ffffff'},
+                ],
+                borderColor: this._enabled ? '#cccccc' : '#dddddd'
+            }]
+        };
+        this.options.set(options);
     }
 
     private getSubtitle(): string {

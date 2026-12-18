@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        <div class="clr-row details-section">
+        <div class="clr-row details-section" *ngIf="instance.membership.isRole('OWNER')">
             <div class="clr-col-12">
                 <h5 style="margin-top: 0">Member access</h5>
                 <div class="full-access-warning">
@@ -59,7 +59,7 @@
             </div>
         </div>
 
-        <div *ngIf="availableVdiProtocols?.length > 1" class="clr-row details-section">
+        <div *ngIf="availableVdiProtocols?.length > 1 && instance.membership.isRole('OWNER')" class="clr-row details-section">
             <div class="clr-col-12">
                 <h5 style="margin-top: 0.5rem">Accessing the remote desktop</h5>
                 <p style="margin-top: 5px">
@@ -75,9 +75,7 @@
             <div class="clr-col-12">
                 <ng-select formControlName="vdiProtocol" bindLabel="name" [searchable]="false" [clearable]="false" class="vdi-protocol-select">
                     <ng-option *ngFor="let protocol of availableVdiProtocols" [value]="protocol">
-                        <div class="protocol-details">
-                            <div class="protocol-name">{{ getProtocolName(protocol) }}</div> <div class="protocol-description">{{getProtocolDescription(protocol) }}</div>
-                        </div>
+                        {{ getProtocolName(protocol) }} : {{getProtocolDescription(protocol) }}
                     </ng-option>
                 </ng-select>
             </div>

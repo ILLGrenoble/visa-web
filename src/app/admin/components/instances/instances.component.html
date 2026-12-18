@@ -10,7 +10,7 @@
             <div class="clr-col-lg-12">
                 <div class="admin-box admin-box-default">
                     <div class="admin-box-body">
-                        <clr-datagrid (clrDgRefresh)="onGridChange($event)" [clrDgLoading]="loading">
+                        <clr-datagrid (clrDgRefresh)="onGridChange($event)" [clrDgLoading]="loading()">
                             <clr-dg-column [clrDgSortBy]="'id'" clrDgColType="number"
                                            [clrDgSortOrder]="isColumnSorted('id')">
                                 <ng-container>
@@ -47,18 +47,23 @@
                                     Session activity
                                 </ng-container>
                             </clr-dg-column>
+                            <clr-dg-column [clrDgSortBy]="'createdAt'" [clrDgSortOrder]="isColumnSorted('createdAt')">
+                                <ng-container>
+                                    Creation Date
+                                </ng-container>
+                            </clr-dg-column>
+                            <clr-dg-column [clrDgSortBy]="'terminationDate'" [clrDgSortOrder]="isColumnSorted('terminationDate')">
+                                <ng-container>
+                                    Termination Date
+                                </ng-container>
+                            </clr-dg-column>
                             <clr-dg-column>
                                 <ng-template clrDgHideableColumn [clrDgHidden]="!columnsState.vdiProtocol">
                                     VDI Protocol
                                 </ng-template>
                             </clr-dg-column>
-                            <clr-dg-column [clrDgSortBy]="'createdAt'" [clrDgSortOrder]="isColumnSorted('createdAt')">
-                                <ng-container>
-                                    Created
-                                </ng-container>
-                            </clr-dg-column>
                             <clr-dg-column>
-                                <ng-template clrDgHideableColumn [clrDgHidden]="!columnsState.cloudClient || !multiCloudEnabled">
+                                <ng-template clrDgHideableColumn [clrDgHidden]="!columnsState.cloudClient || !multiCloudEnabled()">
                                     Cloud Provider
                                 </ng-template>
                             </clr-dg-column>
@@ -77,13 +82,8 @@
                                     Devices
                                 </ng-template>
                             </clr-dg-column>
-                            <clr-dg-column [clrDgSortBy]="'terminationDate'">
-                                <ng-template clrDgHideableColumn [clrDgHidden]="!columnsState.terminationDate">
-                                    Termination Date
-                                </ng-template>
-                            </clr-dg-column>
                             <clr-dg-placeholder>We couldn't find any instances!</clr-dg-placeholder>
-                            <clr-dg-row *ngFor="let instance of instances?.data" [style.cursor]="'pointer'"
+                            <clr-dg-row *ngFor="let instance of instances()?.data" [style.cursor]="'pointer'"
                                         [routerLink]="['/admin/compute/instances/', instance.id]">
                                 <clr-dg-cell>{{ instance.id }}</clr-dg-cell>
                                 <clr-dg-cell>{{ instance.ipAddress }}</clr-dg-cell>
@@ -106,8 +106,9 @@
                                     </clr-tooltip>
 
                                 </clr-dg-cell>
-                                <clr-dg-cell>{{ instance.vdiProtocol?.name || 'undefined' }}</clr-dg-cell>
                                 <clr-dg-cell>{{ instance.createdAt | date:'dd-MM-yyyy HH:mm' }}</clr-dg-cell>
+                                <clr-dg-cell>{{ instance.terminationDate | date:'dd-MM-yyyy HH:mm' }}</clr-dg-cell>
+                                <clr-dg-cell>{{ instance.vdiProtocol?.name || 'undefined' }}</clr-dg-cell>
                                 <clr-dg-cell>{{ instance.cloudClient.name }}</clr-dg-cell>
                                 <clr-dg-cell>{{ formatImageName(instance.plan.image) }}</clr-dg-cell>
                                 <clr-dg-cell>{{ instance.plan.flavour.name }}</clr-dg-cell>
@@ -116,18 +117,15 @@
                                         {{deviceAllocation | instanceDeviceAllocation}}
                                     </span>
                                 </clr-dg-cell>
-                                <clr-dg-cell>{{ instance.terminationDate | date:'dd-MM-yyyy HH:mm' }}</clr-dg-cell>
                             </clr-dg-row>
                             <clr-dg-footer>
-                                <clr-dg-column-toggle [hidden]="true">
-                                </clr-dg-column-toggle>
                                 <button class="btn btn-sm" type="button" (click)="reload()">
                                     <clr-icon shape="refresh"></clr-icon>
                                 </button>
                                 <clr-dg-pagination #pagination [clrDgPageSize]="25" [clrDgPage]="filterState.page"
-                                                   [clrDgLastPage]="instances?.pageInfo.totalPages">{{pagination.firstItem + 1}}
-                                    - {{pagination.lastItem + 1 < instances?.pageInfo.count ? pagination.lastItem + 1 : instances?.pageInfo.count}}
-                                    of {{ instances?.pageInfo.count }} instances
+                                                   [clrDgLastPage]="instances()?.pageInfo.totalPages">{{pagination.firstItem + 1}}
+                                    - {{pagination.lastItem + 1 < instances()?.pageInfo.count ? pagination.lastItem + 1 : instances()?.pageInfo.count}}
+                                    of {{ instances()?.pageInfo.count }} instances
                                 </clr-dg-pagination>
                             </clr-dg-footer>
                         </clr-datagrid>

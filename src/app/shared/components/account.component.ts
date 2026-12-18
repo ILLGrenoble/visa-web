@@ -1,9 +1,10 @@
 import {Component} from '@angular/core';
-import {MatDialogRef} from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 
 @Component({
     selector: 'visa-account',
     templateUrl: './account.component.html',
+    imports: [MatDialogModule]
 })
 export class AccountComponent {
 

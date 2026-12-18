@@ -1,8 +1,17 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ClrDatagridSortOrder, ClrDatagridStateInterface} from '@clr/angular';
+import { Component, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import {ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+    checkIcon,
+    ClarityIcons,
+    ClarityModule,
+    ClrDatagridModule,
+    ClrDatagridSortOrder,
+    ClrDatagridStateInterface,
+    ClrTooltipModule,
+    refreshIcon,
+} from '@clr/angular';
 import {Apollo} from 'apollo-angular';
-import {UserConnection, UserFilterInput} from 'app/core/graphql/types';
+import {UserConnection, UserFilterInput} from '../../graphql';
 import gql from 'graphql-tag';
 import {Observable, Subject} from 'rxjs';
 import {filter, map, take, takeUntil, tap} from 'rxjs/operators';
@@ -10,25 +19,31 @@ import {QueryParameterBag} from '../../http';
 import {UsersFilterState} from './users-filter-state';
 import {Store} from '@ngrx/store';
 import {ApplicationState, selectLoggedInUser, User as CoreUser} from '../../../core';
-import {User} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
+import {User} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
 import {UsersFilterComponent} from "./users-filter.component";
 import {Title} from "@angular/platform-browser";
+import { CommonModule } from '@angular/common';
+import { HeaderComponent } from '../../common';
+import { UserGroupsComponent } from '../user-groups';
+import { TimeDurationPipe } from '@shared';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-admin-users',
     styleUrls: ['./users.component.scss'],
     templateUrl: './users.component.html',
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, ClrDatagridModule, ClrTooltipModule, TimeDurationPipe, ClarityModule, RouterLink, UsersFilterComponent, UserGroupsComponent, HeaderComponent],
 })
 export class UsersComponent implements OnInit, OnDestroy {
+
+    readonly loading = signal<boolean>(true);
 
     @ViewChild(UsersFilterComponent) filter: UsersFilterComponent;
 
     private _user$: Observable<CoreUser>;
 
     private _users: UserConnection;
-
-    private _loading = true;
 
     private _currentState: UsersFilterState;
 
@@ -63,22 +78,15 @@ export class UsersComponent implements OnInit, OnDestroy {
         this._currentState = value;
     }
 
-    public get loading(): boolean {
-        return this._loading;
-    }
-
-    public set loading(value) {
-        this._loading = value;
-    }
-
     constructor(
         private apollo: Apollo,
         private router: Router,
         private route: ActivatedRoute,
-        private store: Store<ApplicationState>,
-        private notifierService: NotifierService,
+        store: Store<ApplicationState>,
+        private toastrService: ToastrService,
         private readonly titleService: Title) {
         this._user$ = store.select(selectLoggedInUser).pipe(filter(user => !!user), take(1));
+        ClarityIcons.addIcons(refreshIcon, checkIcon);
     }
 
     public ngOnInit(): void {
@@ -112,7 +120,7 @@ export class UsersComponent implements OnInit, OnDestroy {
     public reload(): void {
         const filters = this.processFilters();
         const state = this.currentState;
-        this.loading = true;
+        this.loading.set(true);
         this.apollo.query<any>({
             query: gql`
                       query allUsers($filter: UserFilterInput, $orderBy: OrderBy, $pagination: Pagination!) {
@@ -167,7 +175,7 @@ export class UsersComponent implements OnInit, OnDestroy {
             .pipe(
                 takeUntil(this.destroy$),
                 map(({data}) => data.users),
-                tap(() => this.loading = false),
+                tap(() => this.loading.set(false)),
             )
             .subscribe((data) => {
                 this.users = data;
@@ -265,7 +273,7 @@ export class UsersComponent implements OnInit, OnDestroy {
             user.activeUserRoles = returnedUser.activeUserRoles;
             user.isAdmin = this.userHasRole(user, 'ADMIN');
             user.isGuest = this.userHasRole(user, 'GUEST');
-            this.notifierService.notify('success', 'Updated user roles successfully');
+            this.toastrService.success('Updated user roles successfully');
         });
     }
 

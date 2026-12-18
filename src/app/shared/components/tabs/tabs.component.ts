@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 
 import {TabComponent} from './tab.component';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-tabs',
@@ -40,6 +41,7 @@ import {TabComponent} from './tab.component';
     `,
     styleUrls: ['./tabs.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    standalone: false,
 })
 export class TabsComponent implements AfterContentInit, AfterViewInit {
 

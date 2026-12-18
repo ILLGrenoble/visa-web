@@ -13,7 +13,7 @@
             <div class="alert-items">
                 <div class="alert-item static">
                     <div class="alert-icon-wrapper">
-                        <clr-icon class="alert-icon" shape="info-alert"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-circle"></clr-icon>
                     </div>
                     <span class="alert-text">
                     Are you sure you want to delete the notification?
@@ -25,7 +25,7 @@
 
     <div class="modal-footer">
         <button (click)="onDeleteModalClosed()" class="btn btn-outline">Cancel</button>
-        <button (click)="onConfirmDelete()" class="btn btn-warning-outline">Delete</button>
+        <button (click)="onConfirmDelete()" class="btn btn-danger-outline">Delete</button>
     </div>
 </clr-modal>
 
@@ -34,14 +34,14 @@
            [clrModalStaticBackdrop]="false"
            [clrModalPreventClose]="true"
            (clrModalAlternateClose)="onUpdateModalClosed()">
-    <h3 class="modal-title">Delete notification</h3>
+    <h3 class="modal-title">Update notification</h3>
 
     <div class="modal-body">
-        <div class="alert alert-danger" role="alert" style="margin-top:16px;">
+        <div class="alert alert-warning" role="alert" style="margin-top:16px;">
             <div class="alert-items">
                 <div class="alert-item static">
                     <div class="alert-icon-wrapper">
-                        <clr-icon class="alert-icon" shape="info-alert"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-triangle"></clr-icon>
                     </div>
                     <span class="alert-text">
                         <div *ngIf="canUpdate">
@@ -77,7 +77,7 @@
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let notification of notifications">
+                <tr *ngFor="let notification of notifications()">
                     <td class="left">
                         <input *ngIf="notification.type != 'MODAL'" name="message" type="text" [(ngModel)]="notification.message" class="clr-input message" (change)="onTextChange(notification)" size="150" (focus)="setActiveNotification(notification)"/>
                         <clr-textarea-container *ngIf="notification.type == 'MODAL'" class="message-textarea-container">

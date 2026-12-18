@@ -5,11 +5,12 @@
 
     <div class="modal-body">
         <form clrForm [formGroup]="form">
-            <clr-input-container>
+            <clr-number-input-container>
                 <label>Instance quota</label>
-                <input clrInput type="number" formControlName="instanceQuota"/>
+                <input clrNumberInput type="number" formControlName="instanceQuota" />
                 <clr-control-error>The instance quota is required</clr-control-error>
-            </clr-input-container>
+            </clr-number-input-container>
+
             <clr-toggle-container>
                 <label>Admin?</label>
                 <clr-toggle-wrapper>

@@ -1,8 +1,16 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ClrDatagridSortOrder, ClrDatagridStateInterface} from '@clr/angular';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrDatagridSortOrder,
+    ClrDatagridStateInterface,
+    ClrIcon,
+    ClrTooltipModule,
+    refreshIcon,
+} from '@clr/angular';
 import {Apollo} from 'apollo-angular';
-import {Instance, InstanceConnection, InstanceFilterInput} from 'app/core/graphql/types';
+import {Instance, InstanceConnection, InstanceFilterInput} from '../../graphql';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {map, takeUntil, tap} from 'rxjs/operators';
@@ -10,37 +18,33 @@ import {QueryParameterBag} from '../../http';
 import {InstancesFilterState} from './instances-filter-state';
 import {Title} from '@angular/platform-browser';
 import {InstancesColumnsState} from "./instances-columns-state";
+import { CommonModule } from '@angular/common';
+import {
+    ComputeHeaderComponent,
+    HeaderComponent,
+    InstanceDeviceAllocationPipe,
+} from '../../common';
+import { InstancesFilterComponent } from './instances-filter.component';
+import { TimeDurationPipe } from '@shared';
 
 @Component({
     selector: 'visa-admin-instances',
     templateUrl: './instances.component.html',
+    imports: [CommonModule, ClrDatagridModule, ClrIcon, RouterLink, TimeDurationPipe, ClrTooltipModule, InstanceDeviceAllocationPipe, InstancesFilterComponent, HeaderComponent, ComputeHeaderComponent],
 })
 export class InstancesComponent implements OnInit, OnDestroy {
 
-    private _instances: InstanceConnection;
-
-    private _loading = true;
+    readonly instances = signal<InstanceConnection>(null);
+    readonly loading = signal<boolean>(true);
+    readonly multiCloudEnabled = signal<boolean>(false);
 
     private _filterState: InstancesFilterState;
-    private _columnsState: InstancesColumnsState = { vdiProtocol: false, cloudClient: false, flavour: false, image: false, terminationDate: false, devices: false}
+    private _columnsState: InstancesColumnsState = { vdiProtocol: false, cloudClient: false, flavour: false, image: false, devices: false}
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
     private _state$ = new Subject<InstancesFilterState>();
 
-    private _multiCloudEnabled = false;
-
-    public get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    public get instances(): InstanceConnection {
-        return this._instances;
-    }
-
-    public set instances(value: InstanceConnection) {
-        this._instances = value;
-    }
 
     public get state$(): Subject<InstancesFilterState> {
         return this._state$;
@@ -58,37 +62,26 @@ export class InstancesComponent implements OnInit, OnDestroy {
         return this._columnsState;
     }
 
-    public get loading(): boolean {
-        return this._loading;
-    }
-
-    public set loading(value) {
-        this._loading = value;
-    }
-
-    get multiCloudEnabled(): boolean {
-        return this._multiCloudEnabled;
-    }
-
     constructor(
         private apollo: Apollo,
         private router: Router,
         private route: ActivatedRoute,
         private titleService: Title) {
+        ClarityIcons.addIcons(refreshIcon);
     }
 
     public ngOnInit(): void {
         this.titleService.setTitle(`Instances | Compute | Admin | VISA`);
 
         this.state$.pipe(
-            takeUntil(this.destroy$),
+            takeUntil(this._destroy$),
         ).subscribe((state) => {
             this.filterState = state;
             this.reload();
         });
 
         this.route.queryParams.pipe(
-            takeUntil(this.destroy$),
+            takeUntil(this._destroy$),
             map((params) => new QueryParameterBag(params)),
         ).subscribe((params: QueryParameterBag) => {
             const state = {
@@ -117,7 +110,7 @@ export class InstancesComponent implements OnInit, OnDestroy {
     public reload(): void {
         const filters = this.processFilters();
         const state = this.filterState;
-        this.loading = true;
+        this.loading.set(true);
         this.apollo.query<any>({
             query: gql`
                       query allInstances($filter: InstanceFilterInput, $orderBy: OrderBy, $pagination: Pagination!) {
@@ -202,27 +195,27 @@ export class InstancesComponent implements OnInit, OnDestroy {
             },
         })
             .pipe(
-                takeUntil(this.destroy$),
+                takeUntil(this._destroy$),
                 map(({data}) => ({instances: data.instances, cloudClients: data.cloudClients})),
-                tap(() => this.loading = false),
+                tap(() => this.loading.set(false)),
             )
             .subscribe(({instances, cloudClients}) => {
-                this.instances = instances;
-                this._multiCloudEnabled = cloudClients.length > 1;
+                this.instances.set(instances);
+                this.multiCloudEnabled.set(cloudClients.length > 1);
                 this.updateUrl();
             });
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
     public onGridChange(data: ClrDatagridStateInterface): void {
         this.state$.next({
             ...this.filterState,
             page: data.page ? Math.floor(data.page.from / 25) + 1 : 1,
-            descending: !data.sort.reverse,
+            descending: !data.sort?.reverse,
             orderBy: data.sort.by.toString(),
         });
     }
@@ -283,7 +276,7 @@ export class InstancesComponent implements OnInit, OnDestroy {
         }
     }
 
-    public formatImageName(image): void {
+    public formatImageName(image): string {
         return image.version ? `${image.name} (${image.version})` : image.name;
     }
 

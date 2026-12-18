@@ -1,39 +1,45 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {Subject} from 'rxjs';
 import gql from 'graphql-tag';
 import {Apollo} from 'apollo-angular';
 import {delay, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Title} from '@angular/platform-browser';
-import {CloudClient, NumberInstancesByCloudClient} from '../../../core/graphql';
+import {CloudClient, NumberInstancesByCloudClient} from '../../graphql';
+import { CommonModule } from '@angular/common';
+import {
+    ClarityIcons,
+    ClrButtonModule,
+    ClrDatagridModule,
+    ClrModalModule,
+    exclamationCircleIcon,
+    refreshIcon,
+} from '@clr/angular';
+import { CloudHeaderComponent, HeaderComponent } from '../../common';
+import { CloudClientEditComponent } from '../cloud-client-edit';
 
 @Component({
     selector: 'visa-admin-cloud-clients',
     templateUrl: './cloud-clients.component.html',
+    imports: [CommonModule, ClrDatagridModule, ClrModalModule, ClrButtonModule, HeaderComponent, CloudHeaderComponent, CloudClientEditComponent],
 })
 
 export class CloudClientsComponent implements OnInit, OnDestroy {
+
+    readonly loading = signal<boolean>(false);
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<void> = new Subject();
     private _cloudClients: CloudClient[] = [];
     private _instanceCounts: NumberInstancesByCloudClient[] = [];
-    private _loading: boolean;
 
     private _modalData$ = new Subject<{ cloudClient: CloudClient, clone: boolean, readonly: boolean }>();
     private _cloudClientToDelete: CloudClient;
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService,
+                private readonly _toastrService: ToastrService,
                 private readonly _titleService: Title) {
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    set loading(value: boolean) {
-        this._loading = value;
+        ClarityIcons.addIcons(refreshIcon, exclamationCircleIcon);
     }
 
     get cloudClients(): CloudClient[] {
@@ -61,7 +67,7 @@ export class CloudClientsComponent implements OnInit, OnDestroy {
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loading = true),
+                tap(() => this.loading.set(true)),
                 delay(250),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
@@ -97,7 +103,7 @@ export class CloudClientsComponent implements OnInit, OnDestroy {
                     `
                 })),
                 map(({data}) => ({cloudClients: data.cloudClients, instanceCounts: data.countInstancesByCloudClients})),
-                tap(() => this._loading = false)
+                tap(() => this.loading.set(false))
             )
             .subscribe(({cloudClients, instanceCounts}) => {
                 this._cloudClients = cloudClients;
@@ -136,11 +142,11 @@ export class CloudClientsComponent implements OnInit, OnDestroy {
                 ).subscribe({
                 next: () => {
                     this._cloudClientToDelete = null;
-                    this._notifierService.notify('success', 'Successfully deleted cloud provider');
+                    this._toastrService.success('Successfully deleted cloud provider');
                     this._refresh$.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
         }

@@ -1,13 +1,13 @@
 import {webSocket, WebSocketSubject} from 'rxjs/webSocket';
-import {Inject, Injectable, Provider} from "@angular/core";
+import {Injectable} from "@angular/core";
 import {AccountService} from "./account.service";
 import * as uuid from 'uuid';
-import {environment} from "../../../environments/environment";
+import {environment} from "environments/environment";
 import {filter} from "rxjs/operators";
 import {Store} from "@ngrx/store";
 import {ApplicationState} from "../state";
 import {selectLoggedInUser} from "../reducers";
-import defaultOptions, {EventsGatewayConfig} from "./models/events-gateway-config.model";
+import {EventsGatewayConfig} from "./models/events-gateway-config.model";
 import {Subject, timer} from "rxjs";
 import {convertJsonDates} from "./models/json-date-converter";
 
@@ -46,7 +46,9 @@ export class GatewayEventSubscriber {
     }
 }
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class EventsGateway {
 
     private readonly _clientId: string;
@@ -60,10 +62,14 @@ export class EventsGateway {
     }
 
     constructor(private _accountService: AccountService,
-                private _store: Store<ApplicationState>,
-                @Inject('EVENT_GATEWAY_CONFIG') eventGatewayConfig?: EventsGatewayConfig) {
+                private _store: Store<ApplicationState>) {
         this._clientId = uuid.v4();
-        this._config = {...defaultOptions, ...eventGatewayConfig};
+        this._config = {
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 10000,
+        }
     }
 
     public init(): void {

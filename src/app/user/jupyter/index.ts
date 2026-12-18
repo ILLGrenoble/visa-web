@@ -1,1 +1,1 @@
-export * from './jupyter.module';
+export * from './jupyter.component';

@@ -1,9 +1,11 @@
-import {Component, Inject, OnInit, Output} from '@angular/core';
+import { Component, Inject, OnInit, Output, signal } from '@angular/core';
 import {AccountService, ConfigService, Experiment, Instrument, Paginated} from '@core';
 import {BehaviorSubject, Subject} from 'rxjs';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {ClrDatagridStateInterface} from '@clr/angular';
+import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import { ClarityModule, ClrDatagridStateInterface } from '@clr/angular';
 import {filter} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 export interface OrderBy {
     id: number;
@@ -16,6 +18,7 @@ export interface OrderBy {
     selector: 'visa-instance-experiment-select',
     templateUrl: './instance-experiment-select.component.html',
     styleUrls: ['./instance-experiment-select.component.scss'],
+    imports: [CommonModule, MatDialogModule, FormsModule, ClarityModule]
 })
 export class InstanceExperimentSelectComponent implements OnInit {
 
@@ -33,7 +36,6 @@ export class InstanceExperimentSelectComponent implements OnInit {
     private _instrument: Instrument = null;
     private _instrumentId: number;
     private _includeOpenData = false;
-    public loading = false;
     public openDataAvailable = false;
 
     public fromYears: number[];
@@ -52,7 +54,8 @@ export class InstanceExperimentSelectComponent implements OnInit {
     private _fromYear: number;
     private _toYear: number;
 
-    public experiments: Paginated<Experiment> = new Paginated(1, 1, this.pageSizes[0], []);
+    readonly loading = signal<boolean>(false);
+    readonly experiments = signal<Paginated<Experiment>>(new Paginated(1, 1, this.pageSizes[0], []));
 
     get instrument(): Instrument {
         return this._instrument;
@@ -144,7 +147,7 @@ export class InstanceExperimentSelectComponent implements OnInit {
             this.orderBy = this.orderings.find(ordering => ordering.id === +localSortId);
         }
         if (localPageSize) {
-            this.experiments.limit = +localPageSize;
+            this.experiments().limit = +localPageSize;
         }
     }
 
@@ -195,24 +198,24 @@ export class InstanceExperimentSelectComponent implements OnInit {
     }
 
     public refresh($event: ClrDatagridStateInterface): void {
-        this.experiments.limit = $event.page.size;
+        this.experiments().limit = $event.page.size;
         this.fetchExperiments($event.page.current);
     }
 
     private fetchExperiments(page: number): void {
-        this.loading = true;
-        this.accountService.getExperiments(this.experiments.limit, page, {
+        this.loading.set(true);
+        this.accountService.getExperiments(this.experiments().limit, page, {
             instrumentId: this._instrumentId,
             fromYear: this.fromYear,
             toYear: this.toYear,
             includeOpenData: this.includeOpenData
         }, this.orderBy)
             .subscribe((data) => {
-                this.loading = false;
-                this.experiments = data;
+                this.loading.set(false);
+                this.experiments.set(data);
                 localStorage.setItem(
                     InstanceExperimentSelectComponent.USER_INSTANCE_EXPERIMENTS_PAGE_SIZE_KEY,
-                    `${this.experiments.limit}`);
+                    `${this.experiments().limit}`);
             });
     }
 

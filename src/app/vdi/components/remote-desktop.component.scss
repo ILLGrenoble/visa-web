@@ -70,7 +70,7 @@ $ngx-remote-desktop-status-bar-border-color: #131418;
         background: $ngx-remote-desktop-toolbar-background-color;
         font-weight: 700;
         &.ngx-remote-desktop-toolbar-fullscreen {
-            opacity: 0.9;
+            opacity: 1.0;
             position: absolute;
             top: 10%;
             left: 0;
@@ -84,6 +84,17 @@ $ngx-remote-desktop-status-bar-border-color: #131418;
             border-right: 1px solid $ngx-remote-desktop-toolbar-border-color;
             border-bottom: none;
             border-radius: 0 20px 20px 0;
+            transition-property: x, opacity;
+            transition: 200ms ease-out;
+            pointer-events: all;
+
+            &__closed {
+                transform: translateX(calc(-100% + 10px));
+                opacity: 0.5;
+                pointer-events: none;
+                transition: 100ms ease-out
+            }
+
         }
         .ngx-remote-desktop-toolbar-items {
             display: flex;
@@ -93,6 +104,7 @@ $ngx-remote-desktop-status-bar-border-color: #131418;
             list-style: none;
             .ngx-remote-desktop-toolbar-item {
                 line-height: 18px;
+                letter-spacing: normal;
                 text-decoration: none;
                 user-select: none;
                 padding: 0.5em 0.5em;
@@ -290,9 +302,9 @@ $ngx-remote-desktop-status-bar-border-color: #131418;
     #webx-desktop-container {
     }
 
-    #webx-overlay {
-        cursor: none;
-    }
+    //#webx-overlay {
+    //    cursor: none;
+    //}
 
     canvas {
         width: 100%;

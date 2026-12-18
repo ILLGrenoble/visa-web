@@ -1,13 +1,16 @@
 import {Component, Input, OnInit} from '@angular/core';
-import {FormGroup} from '@angular/forms';
+import {FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {concat, Observable, of, Subject} from 'rxjs';
 import {debounceTime, distinctUntilChanged, map, switchMap, tap} from 'rxjs/operators';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { AsyncPipe } from '@angular/common';
 
 @Component({
     selector: 'visa-admin-user-search',
     templateUrl: './user-search.component.html',
+    imports: [ReactiveFormsModule, NgSelectModule, AsyncPipe],
 })
 export class UserSearchComponent implements OnInit {
 

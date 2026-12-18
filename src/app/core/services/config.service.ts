@@ -10,7 +10,9 @@ export function configServiceInitializerFactory(configurationService: ConfigServ
     return () => configurationService.configuration$();
 }
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class ConfigService {
     private _configuration: Configuration;
 

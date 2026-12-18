@@ -1,7 +1,9 @@
 import {Injectable} from '@angular/core';
 import {JsonConvert, OperationMode, ValueCheckingMode} from 'json2typescript';
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class ObjectMapperService {
     private converter: JsonConvert;
 

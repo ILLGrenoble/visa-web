@@ -3,11 +3,15 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {AuthenticationService, ConfigService, Configuration} from '@core';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { SafePipe } from '../../pipes';
+import { ClarityIcons, ClrIcon, lockIcon } from '@clr/angular';
 
 @Component({
     selector: 'visa-not-found',
     templateUrl: './login.component.html',
     styleUrls: ['./login.component.scss'],
+    imports: [CommonModule, SafePipe, ClrIcon]
 })
 export class LoginComponent implements OnInit, OnDestroy {
 
@@ -29,6 +33,7 @@ export class LoginComponent implements OnInit, OnDestroy {
                 private _route: ActivatedRoute,
                 private _router: Router,
                 private _configService: ConfigService) {
+        ClarityIcons.addIcons(lockIcon);
     }
 
     public ngOnInit(): void {

@@ -1,9 +1,9 @@
-import {RouterModule, Routes} from '@angular/router';
 import {AuthenticatedContainerComponent} from '@shared';
 import {BookingDetailsComponent, BookingHomeComponent, BookingNewComponent} from './components';
-import {authenticationGuard} from "../core";
+import {authenticationGuard} from "@core";
+import { Routes } from '@angular/router';
 
-export const ROUTES: Routes = [
+export const routes: Routes = [
     {
         path: '',
         component: AuthenticatedContainerComponent,
@@ -31,5 +31,3 @@ export const ROUTES: Routes = [
         ]
     }
 ];
-
-export const ROUTING = RouterModule.forChild(ROUTES);

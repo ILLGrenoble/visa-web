@@ -1,32 +1,38 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import {
     FlavourAvailabilitiesFuture,
     Instance,
     InstanceExtensionRequest,
     InstanceExtensionResponseInput
-} from '../../../core/graphql';
-import {AbstractControl, FormControl, FormGroup, Validators} from '@angular/forms';
-import * as moment from 'moment';
+} from '../../graphql';
+import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import moment from 'moment';
 import {ApplicationState, selectLoggedInUser, User as CoreUser} from '../../../core';
 import {filter, map, take, takeUntil} from 'rxjs/operators';
 import gql from "graphql-tag";
 import {Apollo} from "apollo-angular";
 import {Subject} from "rxjs";
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from '@openng/ngx-toastr';
 import {Store} from "@ngrx/store";
+import { CommonModule } from '@angular/common';
+import { ClrDatepickerModule, ClrFormsModule, ClrModalModule } from '@clr/angular';
+import { TimeDurationPipe } from '@shared';
+import { RouterLink } from '@angular/router';
+import { AvailabilityComponent } from '../availabilities';
 
 @Component({
     selector: 'visa-admin-extension-request-handler',
     styleUrls: ['./extension-request-handler.component.scss'],
     templateUrl: './extension-request-handler.component.html',
+    imports: [CommonModule, ReactiveFormsModule, ClrModalModule, TimeDurationPipe, ClrFormsModule, RouterLink, AvailabilityComponent, ClrDatepickerModule],
 })
 export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
 
     private _user: CoreUser;
 
-    private _extensionRequest: InstanceExtensionRequest;
-    private _instance: Instance;
-    private _availability: FlavourAvailabilitiesFuture = null;
+    readonly extensionRequest = signal<InstanceExtensionRequest>(null);
+    readonly instance = signal<Instance>(null);
+    readonly availability = signal<FlavourAvailabilitiesFuture>(null);
 
     private _form: FormGroup;
     private _accepted: boolean = null;
@@ -54,14 +60,6 @@ export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
     @Output()
     get onHandled(): EventEmitter<void> {
         return this._onHandled;
-    }
-
-    get extensionRequest(): InstanceExtensionRequest {
-        return this._extensionRequest;
-    }
-
-    get instance(): Instance {
-        return this._instance;
     }
 
     get form(): FormGroup {
@@ -100,13 +98,9 @@ export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
         value.setMinutes(minutes);
     }
 
-    get availability(): FlavourAvailabilitiesFuture {
-        return this._availability;
-    }
-
     constructor(private apollo: Apollo,
                 private _store: Store<ApplicationState>,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
 
         this._store.select(selectLoggedInUser).pipe(filter(user => !!user), take(1)).subscribe((user: CoreUser) => {
             this._user = user;
@@ -119,12 +113,12 @@ export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
         ).subscribe(data => {
             const {request} = data;
 
-            this._extensionRequest = request;
+            this.extensionRequest.set(request);
             this._accepted = null;
-            this._instance = this._extensionRequest.instance;
-            this._terminationDate = new Date(this._instance.terminationDate);
+            this.instance.set(this.extensionRequest().instance);
+            this._terminationDate = new Date(this.instance().terminationDate);
             this._minDate = `${this._terminationDate.getFullYear()}-${this._terminationDate.getMonth() + 1}-${this._terminationDate.getDate()}`;
-            this._getFlavourAvailabilities(this._instance.plan.flavour.id);
+            this._getFlavourAvailabilities(this.instance().plan.flavour.id);
             this.createForm();
 
             this._showHandlerModal = true;
@@ -151,7 +145,7 @@ export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
         });
     }
 
-    public formatImageName(image): void {
+    public formatImageName(image): string {
         return image.version ? `${image.name} (${image.version})` : image.name;
     }
 
@@ -194,17 +188,17 @@ export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
                         }
                     }
                 `,
-                variables: {requestId: this._extensionRequest.id, response: input},
+                variables: {requestId: this.extensionRequest().id, response: input},
             }).pipe(
                 takeUntil(this._destroy$),
             ).subscribe({
                 next: () => {
-                    this._notifierService.notify('success', 'Instance extension request has been handled successfully');
+                    this._toastrService.success('Instance extension request has been handled successfully');
                     this._showHandlerModal = false;
                     this._onHandled.next();
                 },
                 error: (error) => {
-                    this._notifierService.notify('error', error);
+                    this._toastrService.error(error);
                 }
             });
     }
@@ -247,7 +241,7 @@ export class ExtensionRequestHandlerComponent implements OnInit, OnDestroy {
         }).pipe(
             map(({data}) => data),
         ).subscribe(({flavourAvailabilitiesFutures}) => {
-            this._availability = flavourAvailabilitiesFutures[0];
+            this.availability.set(flavourAvailabilitiesFutures[0]);
         });
 
     }

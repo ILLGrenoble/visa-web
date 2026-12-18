@@ -6,7 +6,9 @@ import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {DocumentationSection} from '../models';
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class DocumentationService {
 
     constructor(private http: HttpClient) {

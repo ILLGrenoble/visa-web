@@ -1,13 +1,9 @@
-import {animate, state, style, transition, trigger} from '@angular/animations';
 import {
     ChangeDetectionStrategy,
     Component,
     ContentChild,
     ElementRef,
-    HostListener,
-    Input,
-    OnDestroy,
-    OnInit,
+    Input, signal,
     ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
@@ -27,7 +23,7 @@ import screenfull from 'screenfull';
     // tslint:disable-next-line:component-selector
     selector: 'ngx-remote-desktop',
     template: `
-        <main class="ngx-remote-desktop" [ngClass]="{'ngx-remote-desktop-fullscreen': manager.isFullScreen() }" (mousemove)="handleDisplayMouseMove($event)" #container>
+        <main class="ngx-remote-desktop" [ngClass]="{'ngx-remote-desktop-fullscreen': managerIsFullScreen() }" (mousemove)="handleDisplayMouseMove($event)" #container>
             <!-- Toolbar items template -->
             <ng-template #toolbarItems>
                 <ul class="ngx-remote-desktop-toolbar-items">
@@ -39,13 +35,13 @@ import screenfull from 'screenfull';
             </ng-template>
             <!-- End toolbar items template -->
             <!-- Normal toolbar -->
-            <nav class="ngx-remote-desktop-toolbar" *ngIf="!manager.isFullScreen()" [hidden]="!manager.isConnected()">
+            <nav class="ngx-remote-desktop-toolbar" *ngIf="!managerIsFullScreen()" [hidden]="!managerIsConnected()">
                 <template [ngTemplateOutlet]="toolbarItems"></template>
             </nav>
             <!-- End normal toolbar -->
             <!-- Full screen toolbar -->
-            <nav class="ngx-remote-desktop-toolbar ngx-remote-desktop-toolbar-fullscreen"  [hidden]="!manager.isConnected()" *ngIf="manager.isFullScreen()"
-                 [@toolbarAnimation]="toolbarVisible" #toolbar>
+            <nav class="ngx-remote-desktop-toolbar ngx-remote-desktop-toolbar-fullscreen"  [hidden]="!managerIsConnected()" *ngIf="managerIsFullScreen()"
+                 [class.ngx-remote-desktop-toolbar-fullscreen__closed]="!toolbarVisible()" #toolbar>
                 <template [ngTemplateOutlet]="toolbarItems"></template>
             </nav>
             <!-- End full screen toolbar -->
@@ -116,7 +112,7 @@ import screenfull from 'screenfull';
                 </ngx-remote-desktop-display>
                 <!-- End display -->
             </section>
-            <section [class.ngx-remote-desktop-status-bar-hidden]="manager.isFullScreen()">
+            <section [class.ngx-remote-desktop-status-bar-hidden]="managerIsFullScreen()">
                 <!-- Status bar items template -->
                 <ng-template #statusBarItems>
                     <div class="ngx-remote-desktop-status-bar-items">
@@ -128,7 +124,7 @@ import screenfull from 'screenfull';
                 </ng-template>
                 <!-- End status bar items template -->
                 <!-- status bar -->
-                <div class="ngx-remote-desktop-status-bar" [hidden]="!manager.isConnected()">
+                <div class="ngx-remote-desktop-status-bar" [hidden]="!managerIsConnected()">
                     <template [ngTemplateOutlet]="statusBarItems"></template>
                 </div>
                 <!-- End status bar -->
@@ -138,22 +134,7 @@ import screenfull from 'screenfull';
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.Default,
     styleUrls: ['./remote-desktop.component.scss'],
-    animations: [
-        trigger('toolbarAnimation', [
-            state('1', style({
-                transform: 'translateX(0%)',
-                opacity: 1,
-                'pointer-events': 'all'
-            })),
-            state('0', style({
-                transform: 'translateX(calc(-100% + 10px))',
-                opacity: 0.5,
-                'pointer-events': 'none',
-            })),
-            transition('1 => 0', animate('100ms 200ms ease-out')),
-            transition('0 => 1', animate('100ms ease-out')),
-        ]),
-    ],
+    standalone: false,
 })
 export class RemoteDesktopComponent {
 
@@ -219,7 +200,10 @@ export class RemoteDesktopComponent {
     /**
      * Hide or show the toolbar
      */
-    public toolbarVisible = true;
+    readonly toolbarVisible = signal<boolean>(true);
+
+    readonly managerIsFullScreen = signal<boolean>(false);
+    readonly managerIsConnected = signal<boolean>(false);
 
     /**
      * Timer for showing toolbar in fullscreen
@@ -254,6 +238,8 @@ export class RemoteDesktopComponent {
      * @param newState - state received from the guacamole client
      */
     private handleState(newState: string): void {
+        this.managerIsConnected.set(newState === VirtualDesktopManager.STATE.CONNECTED);
+
         switch (newState) {
             case VirtualDesktopManager.STATE.CONNECTED:
                 this.setState(this.states.CONNECTED);
@@ -316,6 +302,7 @@ export class RemoteDesktopComponent {
      * Go in and out of full screen
      */
     private handleFullScreen(newFullScreen: boolean): void {
+        this.managerIsFullScreen.set(newFullScreen);
         if (newFullScreen) {
             this.enterFullScreen();
         } else {
@@ -327,7 +314,7 @@ export class RemoteDesktopComponent {
      * Hide or show toolbar
      */
     private handleToolbar(): void {
-        this.toolbarVisible = (!this.manager.isFullScreen());
+        this.toolbarVisible.set(!this.manager.isFullScreen());
     }
 
     /**
@@ -346,7 +333,7 @@ export class RemoteDesktopComponent {
     private restartHoverOverToolbarAreaTimeout(): void {
         this.clearHoverOverToolbarAreaTimeout();
         this.hoverOverToolbarAreaTimer = window.setTimeout(() => {
-            this.toolbarVisible = true;
+            this.toolbarVisible.set(true);
             this.hoverOverToolbarAreaTimer = null;
 
         }, 500);
@@ -365,8 +352,8 @@ export class RemoteDesktopComponent {
             this.restartHoverOverToolbarAreaTimeout();
         }
 
-        if ((x >= toolbarWidth && this.toolbarVisible == true) || (x > 10 && this.toolbarVisible == false)) {
-            this.toolbarVisible = false;
+        if ((x >= toolbarWidth && this.toolbarVisible() == true) || (x > 10 && this.toolbarVisible() == false)) {
+            this.toolbarVisible.set(false);
             this.clearHoverOverToolbarAreaTimeout();
         }
     }
@@ -377,12 +364,12 @@ export class RemoteDesktopComponent {
         const origin = endPoint - distance;
         const minimumXActivation = 15;
         if (origin <= minimumXActivation) {
-            this.toolbarVisible = true;
+            this.toolbarVisible.set(true);
         }
     }
 
     public handleToolbarClicked(): void {
-        this.toolbarVisible = false;
+        this.toolbarVisible.set(false);
     }
 
 

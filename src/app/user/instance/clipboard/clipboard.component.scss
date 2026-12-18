@@ -1,0 +1,23 @@
+.clipboard-text-area {
+    width: 100%;
+    height: 300px;
+
+    .cm-editor {
+        color: white;
+    }
+}
+
+.modal-header {
+    cursor: pointer;
+    position: relative;
+
+    .title {
+        cursor: pointer;
+        position: relative;
+    }
+}
+
+.modal-footer {
+    cursor: default;
+    justify-content: space-between;
+}

@@ -16,7 +16,7 @@
                     <label for="securityGroup">Security Group</label>
                     <select clrSelect id="securityGroup"
                             formControlName="securityGroup" required>
-                        <option *ngFor="let securityGroup of filteredSecurityGroups"
+                        <option *ngFor="let securityGroup of filteredSecurityGroups()"
                                 [ngValue]="securityGroup">{{securityGroup?.name}}</option>
                     </select>
                     <clr-control-helper>Please select a cloud security group to import</clr-control-helper>

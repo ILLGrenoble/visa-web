@@ -22,7 +22,7 @@ import {
     BookingSettingsComponent, BookingRequestsComponent, BookingRequestComponent,
 } from './components';
 
-export const ROUTES: Routes = [
+export const routes: Routes = [
     {
         path: '',
         component: AuthenticatedContainerComponent,

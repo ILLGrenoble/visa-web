@@ -1,1 +1,1 @@
-export * from './instance.module';
+export * from './instance.component';

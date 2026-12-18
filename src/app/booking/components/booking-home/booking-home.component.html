@@ -9,13 +9,13 @@
     </div>
 </div>
 
-<div class="content-small-container" [hidden]="!loading">
+<div class="content-small-container" [hidden]="!loading()">
     <div class="booking-home-spinner">
         <clr-spinner></clr-spinner>
     </div>
 </div>
 
-<div class="content-small-container" [hidden]="loading || ownerBookings.length > 0 || organiserBookings.length > 0">
+<div class="content-small-container" [hidden]="loading() || ownerBookings().length > 0 || organiserBookings().length > 0">
     <div class="information-panel">
         <h4 class="information-panel-title">
             What are Instance Reservations?
@@ -47,18 +47,18 @@
     </div>
 </div>
 
-<div *ngIf="ownerBookings.length > 0" class="content-small-container">
+<div *ngIf="ownerBookings().length > 0" class="content-small-container">
     <div class="booking-list-title">
         Your instance reservations
     </div>
 
-    <visa-booking-list [bookings]="ownerBookings"></visa-booking-list>
+    <visa-booking-list [bookings]="ownerBookings()"></visa-booking-list>
 </div>
 
-<div *ngIf="organiserBookings.length > 0" class="content-small-container">
+<div *ngIf="organiserBookings().length > 0" class="content-small-container">
     <div class="booking-list-title">
         Instance reservations you're helping to organise
     </div>
 
-    <visa-booking-list [bookings]="organiserBookings"></visa-booking-list>
+    <visa-booking-list [bookings]="organiserBookings()"></visa-booking-list>
 </div>

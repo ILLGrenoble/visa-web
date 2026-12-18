@@ -1,14 +1,18 @@
 import {Component, Inject, OnInit} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import {filter} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { Experiment } from '@core';
 
 @Component({
     selector: 'visa-instance-list-experiments-dialog',
     templateUrl: 'experiments.component.html',
+    styleUrls: ['./experiments.component.scss'],
+    imports: [CommonModule, MatDialogModule],
 })
 export class ExperimentsDialog implements OnInit {
 
-    public experiments: [];
+    public experiments: Experiment[];
 
     constructor(
         public dialogRef: MatDialogRef<ExperimentsDialog>,

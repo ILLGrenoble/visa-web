@@ -1,4 +1,14 @@
-import {Component, ElementRef, Input, OnDestroy, OnInit, Output, ViewChild, ViewEncapsulation} from '@angular/core';
+import {
+    Component, computed,
+    ElementRef,
+    Input,
+    OnDestroy,
+    OnInit,
+    Output,
+    signal,
+    ViewChild,
+    ViewEncapsulation,
+} from '@angular/core';
 import {
     AccountService,
     Configuration,
@@ -9,15 +19,27 @@ import {
     GatewayEventSubscriber,
     EventsGateway,
     InstanceStateChangedEvent,
-    BookingToken
+    BookingToken,
 } from '@core';
 import {Observable, Subject, timer} from 'rxjs';
 import {DetailsDialog, ExperimentsDialog, MembersDialog, RequestExtensionDialog} from '../dialogs';
 import {MatDialog} from '@angular/material/dialog';
-import {NotifierService} from 'angular-notifier';
-import * as moment from 'moment';
+import {ToastrService} from '@openng/ngx-toastr';
+import moment from 'moment';
 import {Store} from '@ngrx/store';
 import {filter,takeUntil} from 'rxjs/operators';
+import { DropdownMenuModule, InstanceThumbnailComponent } from '@shared';
+import { CommonModule, LowerCasePipe } from '@angular/common';
+import {
+    ClarityIcons,
+    ClrIcon,
+    ClrTooltipModule,
+    cogIcon,
+    displayIcon,
+    exclamationCircleIcon,
+    pencilIcon,
+} from '@clr/angular';
+import { RouterLink } from '@angular/router';
 
 @Component({
     selector: 'visa-instance-list-card',
@@ -28,6 +50,7 @@ import {filter,takeUntil} from 'rxjs/operators';
     },
     styleUrls: ['./card.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    imports: [CommonModule, InstanceThumbnailComponent, LowerCasePipe, ClrIcon, ClrTooltipModule, RouterLink, DropdownMenuModule],
 })
 export class CardComponent implements OnInit, OnDestroy {
 
@@ -37,9 +60,12 @@ export class CardComponent implements OnInit, OnDestroy {
     private _instance: Instance;
     private _bookingToken: BookingToken;
     private _configuration: Configuration;
-    private _extensionState = null;
     private _gatewayEventSubscriber: GatewayEventSubscriber;
     private _destroy$: Subject<boolean> = new Subject<boolean>();
+
+    readonly instanceState = signal<string>(null);
+    readonly instanceIpAddress = signal<string>(null);
+    readonly instanceExpirationDate = signal<Date>(null);
 
     @ViewChild('dropdown')
     public dropdownElement: ElementRef;
@@ -49,8 +75,7 @@ export class CardComponent implements OnInit, OnDestroy {
 
     @Input()
     set instance(value: Instance) {
-        this._instance = value;
-        this.onStateChanged();
+        this.updateInstance(value);
     }
 
     get instance(): Instance {
@@ -71,26 +96,23 @@ export class CardComponent implements OnInit, OnDestroy {
         this._configuration = value;
     }
 
-    get extensionState(): string {
-        return this._extensionState;
-    }
-
     get user(): User {
         return this._user;
     }
 
-    public isSettingsOpen = false;
-
-    public expirationCountdown = '';
-    public canConnect = false;
+    readonly extensionState = signal<string>(null);
+    readonly isSettingsOpen = signal<boolean>(false);
+    readonly expirationCountdown = signal<string>('');
+    readonly canConnect = signal<boolean>(false);
 
     constructor(private ref: ElementRef,
-                private notifierService: NotifierService,
+                private toastr: ToastrService,
                 private dialog: MatDialog,
                 store: Store<ApplicationState>,
                 private accountService: AccountService,
                 private eventsGateway: EventsGateway) {
         this._user$ = store.select(selectLoggedInUser);
+        ClarityIcons.addIcons(exclamationCircleIcon, pencilIcon, cogIcon, displayIcon)
     }
 
     public ngOnInit(): void {
@@ -114,12 +136,12 @@ export class CardComponent implements OnInit, OnDestroy {
     }
 
     public toggleSettings(): void {
-        this.isSettingsOpen = !this.isSettingsOpen;
+        this.isSettingsOpen.set(!this.isSettingsOpen());
     }
 
     public onDocumentClick(event): void {
         if (!this.ref.nativeElement.contains(event.target)) {
-            this.isSettingsOpen = false;
+            this.isSettingsOpen.set(false);
         }
     }
 
@@ -128,18 +150,19 @@ export class CardComponent implements OnInit, OnDestroy {
         this.toggleSettings();
         const dialogRef = this.dialog.open(DetailsDialog, {
             width: '1000px',
+            maxWidth: 'none',
             data: {instance: this.instance},
         });
 
         dialogRef.afterClosed().subscribe(({instance, reboot}) => {
             if (instance) {
-                this.notifierService.notify('success', 'Successfully updated instance details');
+                this.toastr.success('Successfully updated instance details');
                 this.doUpdateParent.next();
             }
             if (reboot) {
                 this.accountService.instanceReboot(this.instance).subscribe((instance) => {
-                    this.instance = instance;
-                    this.notifierService.notify('success', 'Rebooting instance');
+                    this.updateInstance(instance);
+                    this.toastr.success('Rebooting instance');
                 });
             }
         });
@@ -150,6 +173,7 @@ export class CardComponent implements OnInit, OnDestroy {
         this.toggleSettings();
         const dialogRef = this.dialog.open(MembersDialog, {
             width: '1000px',
+            maxWidth: 'none',
             data: {instance: this.instance},
         });
 
@@ -157,7 +181,7 @@ export class CardComponent implements OnInit, OnDestroy {
             if (result == null) {
                 return;
             }
-            this.notifierService.notify('success', 'Successfully updated members');
+            this.toastr.success('Successfully updated members');
         });
     }
 
@@ -166,6 +190,7 @@ export class CardComponent implements OnInit, OnDestroy {
         this.toggleSettings();
         this.dialog.open(ExperimentsDialog, {
             width: 'max(1000px, 70%)',
+            maxWidth: 'none',
             data: {experiments: this.instance.experiments},
         });
     }
@@ -185,10 +210,10 @@ export class CardComponent implements OnInit, OnDestroy {
     public canAccessJupyter(): boolean {
         const hasJupyterProtocol = this.instance.hasProtocolWithName('JUPYTER');
 
-        return (this.canConnect &&  hasJupyterProtocol && this.instance.membership.isRole('OWNER'));
+        return (this.canConnect() &&  hasJupyterProtocol && this.instance.membership.isRole('OWNER'));
     }
 
-    public canRequestExtension(): boolean {
+    readonly canRequestExtension = computed(() => {
         if (!this.isOwner()) {
             return false;
         }
@@ -196,27 +221,27 @@ export class CardComponent implements OnInit, OnDestroy {
         if (extensionPolicy == 'UNAVAILABLE') {
             return false;
         }
-        if (this._extensionState == 'REFUSED') {
+        if (this.extensionState() == 'REFUSED') {
             return false;
         }
         return !this.willExpireFromInactivity();
-    }
+    });
 
-    public multiEnvAvailable(): boolean {
+    readonly multiEnvAvailable = computed(() => {
         return this.canAccessJupyter();
-    }
+    });
 
-    public isOwner(): boolean {
+    private isOwner(): boolean {
         return this.instance.membership.isRole('OWNER');
-    }
+    };
 
     public onRebootClicked(event): void {
         event.preventDefault();
         this.toggleSettings();
 
         this.accountService.instanceReboot(this.instance).subscribe((instance) => {
-            this.instance = instance;
-            this.notifierService.notify('success', 'Rebooting instance');
+            this.updateInstance(instance);
+            this.toastr.success('Rebooting instance');
         });
     }
 
@@ -225,22 +250,22 @@ export class CardComponent implements OnInit, OnDestroy {
         this.toggleSettings();
 
         this.accountService.instanceShutdown(this.instance).subscribe((instance) => {
-            this.instance = instance;
-            this.notifierService.notify('success', 'Shutting down instance');
+            this.updateInstance(instance);
+            this.toastr.success('Shutting down instance');
         });
     }
 
     public onDeleteClicked(event): void {
         event.preventDefault();
-        if (this.isSettingsOpen) {
-            this.isSettingsOpen = false;
+        if (this.isSettingsOpen()) {
+            this.isSettingsOpen.set(false);
         }
         if (this.instance.membership.isRole('OWNER')) {
             const confirmation = window.confirm('Are you sure you want to delete this instance?');
             if (confirmation) {
                 this.accountService.deleteInstance(this.instance).subscribe((instance) => {
-                    this.instance = instance;
-                    this.notifierService.notify('success', 'Your instance is being deleted');
+                    this.updateInstance(instance);
+                    this.toastr.success('Your instance is being deleted');
                 });
             }
         }
@@ -251,27 +276,27 @@ export class CardComponent implements OnInit, OnDestroy {
         this.toggleSettings();
 
         this.accountService.instanceStart(this.instance).subscribe((instance) => {
-            this.instance = instance;
-            this.notifierService.notify('success', 'Your instance is starting');
+            this.updateInstance(instance);
+            this.toastr.success('Your instance is starting');
         });
 
     }
 
-    public getCpuView(): string {
+    readonly getCpuView = computed(() => {
         if (this.instance && this.instance.plan.flavour) {
             return this.instance.plan.flavour.cpu + ' VCPU' + (this.instance.plan.flavour.cpu !== 1 ? 's' : '');
         }
         return null;
-    }
+    });
 
-    public getRamView(): string {
+    readonly getRamView = computed(() => {
         if (this.instance && this.instance.plan.flavour) {
             return (Math.round(this.instance.plan.flavour.memory / 1024 * 10) / 10) + ' GB RAM';
         }
         return null;
-    }
+    });
 
-    public willExpireWarning(): boolean {
+    readonly willExpireWarning = computed<boolean>(() => {
         if (this.willExpireCritical()) {
             return false;
         }
@@ -291,25 +316,26 @@ export class CardComponent implements OnInit, OnDestroy {
                 return false;
             }
         }
-    }
+    });
 
-    public willExpireCritical(): boolean {
+    readonly willExpireCritical = computed(() => {
         return this.instance.willExpireInHours(1);
-    }
+    });
 
-    public willExpireFromInactivity(): boolean {
+    readonly willExpireFromInactivity = computed(() => {
         if (this.instance.terminationDate == null) {
             return false;
         }
         const terminationDate = moment(this.instance.terminationDate).format('YYYY-MM-DD hh:mm');
         const expirationDate = moment(this.instance.expirationDate).format('YYYY-MM-DD hh:mm');
         return terminationDate !== expirationDate;
-    }
+    });
 
     public requestExtension($event): void {
         $event.preventDefault();
         const dialogRef = this.dialog.open(RequestExtensionDialog, {
-            width: '1000px',
+            width: '950px',
+            maxWidth: 'none',
             data: {instance: this._instance, configuration: this._configuration},
         });
 
@@ -317,8 +343,8 @@ export class CardComponent implements OnInit, OnDestroy {
             if (result == null) {
                 return;
             }
-            this.notifierService.notify('success', 'Successfully requested lifetime extension');
-            this._extensionState = 'PENDING';
+            this.toastr.success('Successfully requested lifetime extension');
+            this.extensionState.set('PENDING');
         });
 
     }
@@ -342,6 +368,11 @@ export class CardComponent implements OnInit, OnDestroy {
         this.onStateChanged();
     }
 
+    private updateInstance(instance: Instance): void {
+        this._instance = instance;
+        this.onStateChanged();
+    }
+
     private onStateChanged() {
         if (['STOPPED', 'STOPPING', 'ACTIVE', 'PARTIALLY_ACTIVE', 'ACTIVE_MIGRATING'].includes(this._instance.state) && this._instance.deleteRequested) {
             this._instance.state = 'DELETING';
@@ -356,27 +387,31 @@ export class CardComponent implements OnInit, OnDestroy {
 
         if (this.willExpireWarning() && !this.willExpireFromInactivity()) {
             this.accountService.getInstanceLifetimeExtension(this._instance).subscribe((instanceLifetimeExtension) => {
-                this._extensionState = (instanceLifetimeExtension == null) ? null : instanceLifetimeExtension.state;
+                this.extensionState.set((instanceLifetimeExtension == null) ? null : instanceLifetimeExtension.state);
             });
         }
+
+        this.instanceState.set(this._instance.state);
+        this.instanceIpAddress.set(this._instance.ipAddress);
+        this.instanceExpirationDate.set(this._instance.expirationDate);
     }
 
     private updateCanConnect(): void {
         if (this._instance != null && ['ACTIVE', 'PARTIALLY_ACTIVE', 'ACTIVE_MIGRATING'].includes(this._instance.state)) {
             if (this._instance.membership.role === 'OWNER') {
-                this.canConnect = true;
+                this.canConnect.set(true);
 
             } else if (this._instance.canConnectWhileOwnerAway) {
-                this.canConnect = true;
+                this.canConnect.set(true);
 
             } else {
                 this.accountService.getConnectedUsersForInstance(this._instance).subscribe((sessionMembers) => {
-                    this.canConnect = sessionMembers.length > 0;
+                    this.canConnect.set(sessionMembers.length > 0);
                 });
             }
 
         } else {
-            this.canConnect = false;
+            this.canConnect.set(false);
         }
     }
 
@@ -391,17 +426,17 @@ export class CardComponent implements OnInit, OnDestroy {
             const minutes = Math.floor((durationMs % hour) / minute);
 
             if (durationMs > hour) {
-                this.expirationCountdown = ` in ${hours} hour${hours > 1 ? 's' : ''} and ${minutes} minute${minutes > 1 ? 's' : ''}`;
+                this.expirationCountdown.set(` in ${hours} hour${hours > 1 ? 's' : ''} and ${minutes} minute${minutes > 1 ? 's' : ''}`);
 
             } else if (durationMs > 0) {
-                this.expirationCountdown = ` in ${minutes} minute${minutes > 1 ? 's' : ''}`;
+                this.expirationCountdown.set(` in ${minutes} minute${minutes > 1 ? 's' : ''}`);
 
             } else {
-                this.expirationCountdown = '';
+                this.expirationCountdown.set('');
             }
 
         } else {
-            this.expirationCountdown = '';
+            this.expirationCountdown.set('');
         }
     }
 

@@ -43,6 +43,11 @@
         width: 300px;
         max-width: 300px;
     }
+    clr-number-input-container label {
+        font-size: 0.9em;
+        width: 300px;
+        max-width: 300px;
+    }
     clr-combobox-container label {
         font-size: 0.9em;
         width: 300px;
@@ -71,6 +76,11 @@
     justify-content: flex-start;
 
     clr-input-container label {
+        font-size: 0.8em;
+        width: 300px;
+        max-width: 300px;
+    }
+    clr-toggle-container label {
         font-size: 0.8em;
         width: 300px;
         max-width: 300px;

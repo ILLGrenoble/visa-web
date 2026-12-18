@@ -8,7 +8,8 @@ import { Component } from '@angular/core';
     template: `<ng-content></ng-content>`,
     host: {
         class: 'ngx-remote-desktop-status-bar-item'
-    }
+    },
+    standalone: false,
 })
 export class StatusBarItemComponent {
 

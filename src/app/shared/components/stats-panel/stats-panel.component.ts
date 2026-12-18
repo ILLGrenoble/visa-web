@@ -1,10 +1,12 @@
-import {AfterViewInit, Component, ElementRef, Input, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, Input, OnInit, signal, ViewChild} from '@angular/core';
 import {debounceTime, Subject} from "rxjs";
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-stats-panel',
     templateUrl: './stats-panel.component.html',
     styleUrls: ['./stats-panel.component.scss'],
+    imports: [CommonModule],
 })
 export class StatsPanelComponent implements AfterViewInit, OnInit {
 
@@ -27,9 +29,9 @@ export class StatsPanelComponent implements AfterViewInit, OnInit {
     //     // 10.0, 5.0, 10.0, 5.0, 10.0, 5.0, 10.0, 5.0, 10.0, 5.0, 10.0, 5.0, 10.0, 5.0, 10.0, 5.0,
     // ]
 
-    private _statsMin: number = 0;
-    private _statsMax: number = 0;
-    private _statsLatest: number = 0;
+    readonly statsMin = signal<number>(0);
+    readonly statsMax = signal<number>(0);
+    readonly statsLatest = signal<number>(0);
 
     get width(): number {
         return this._width;
@@ -67,18 +69,6 @@ export class StatsPanelComponent implements AfterViewInit, OnInit {
     set data(value: number[]) {
         this._data = value;
         this._refreshEvent$.next()
-    }
-
-    get statsMin(): number {
-        return this._statsMin;
-    }
-
-    get statsMax(): number {
-        return this._statsMax;
-    }
-
-    get statsLatest(): number {
-        return this._statsLatest;
     }
 
     constructor() {
@@ -121,9 +111,9 @@ export class StatsPanelComponent implements AfterViewInit, OnInit {
         const max = this._data.reduce((max: number, val: number) => (max == null || (val != null && val > max)) ? val : max, null)
         this._data = this._data.map(time => time == null ? null : max < 10 ? +time.toFixed(1) : Math.round(time));
 
-        this._statsMin = this._data.reduce((max: number, val: number) => (max == null || (val != null && val < max)) ? val : max, null);
-        this._statsMax = this._data.reduce((max: number, val: number) => (max == null || (val != null && val > max)) ? val : max, null);
-        this._statsLatest = this._data.length > 0 ? this._data[this._data.length - 1] : null;
+        this.statsMin.set(this._data.reduce((max: number, val: number) => (max == null || (val != null && val < max)) ? val : max, null));
+        this.statsMax.set(this._data.reduce((max: number, val: number) => (max == null || (val != null && val > max)) ? val : max, null));
+        this.statsLatest.set(this._data.length > 0 ? this._data[this._data.length - 1] : null);
     }
 
     private draw(): void {
@@ -137,8 +127,8 @@ export class StatsPanelComponent implements AfterViewInit, OnInit {
         this._context.globalAlpha = 1.0;
 
         const len = this._data.length;
-        const min = this._min == null ?  this._statsMin : this._min;
-        let max = this._statsMax;
+        const min = this._min == null ?  this.statsMin() : this._min;
+        let max = this.statsMax();
         if (max == min) {
             max = min + 1;
         }

@@ -1,13 +1,15 @@
-import {Component, Input, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import {Observable, Subject} from 'rxjs';
 import {AccountService, EventsGateway, GatewayEventSubscriber, InstanceThumbnailUpdatedEvent} from "@core";
 import {takeUntil} from "rxjs/operators";
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-instance-thumbnail',
-    template: `<img *ngIf="imageUrl" [src]="imageUrl"/>`,
+    template: `<img *ngIf="imageUrl()" [src]="imageUrl()"/>`,
     encapsulation: ViewEncapsulation.None,
     styles: ['img { max-width: 100%; max-height: 100%; display: block; object-fit: contain }'],
+    imports: [CommonModule],
 })
 export class InstanceThumbnailComponent implements OnInit, OnDestroy {
 
@@ -17,7 +19,7 @@ export class InstanceThumbnailComponent implements OnInit, OnDestroy {
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _gatewayEventSubscriber: GatewayEventSubscriber;
 
-    public imageUrl: string | null = null;
+    readonly imageUrl = signal<string>(null);
 
     get uid(): string {
         return this._uid;
@@ -70,14 +72,14 @@ export class InstanceThumbnailComponent implements OnInit, OnDestroy {
     private updateImage(): void {
         this.accountService.getThumbnailDataForInstanceUid(this._uid).subscribe((blob) => {
             this.releaseImageUrl();
-            this.imageUrl = URL.createObjectURL(blob);
+            this.imageUrl.set(URL.createObjectURL(blob));
         });
     }
 
     private releaseImageUrl(): void {
         if (this.imageUrl) {
-            URL.revokeObjectURL(this.imageUrl);
-            this.imageUrl = null;
+            URL.revokeObjectURL(this.imageUrl());
+            this.imageUrl.set(null);
         }
     }
 

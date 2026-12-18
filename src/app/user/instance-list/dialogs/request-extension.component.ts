@@ -1,12 +1,15 @@
 import {Component, Inject, OnInit} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
 import {AccountService, Configuration, Instance} from '@core';
-import {AbstractControl, FormControl, FormGroup, Validators} from '@angular/forms';
+import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {filter} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { ClrFormsModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-instance-request-extension-dialog',
     templateUrl: 'request-extension.component.html',
+    imports: [CommonModule, MatDialogModule, ReactiveFormsModule, ClrFormsModule],
 })
 export class RequestExtensionDialog implements OnInit {
 

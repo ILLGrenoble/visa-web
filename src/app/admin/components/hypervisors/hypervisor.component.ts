@@ -5,30 +5,38 @@ import {
     ElementRef, EventEmitter,
     Input,
     OnDestroy,
-    OnInit, Output,
+    OnInit, Output, signal,
     ViewChild,
     ViewEncapsulation
 } from '@angular/core';
 import {BehaviorSubject, fromEvent, min, Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
-import {Hypervisor, HypervisorResource, DevicePool, Flavour, Instance, SampleStats} from '../../../core/graphql';
-import * as Highcharts from "highcharts";
+import {Hypervisor, HypervisorResource, DevicePool, Flavour, Instance, SampleStats} from '../../graphql';
 import {map, takeUntil, tap} from "rxjs/operators";
 import gql from "graphql-tag";
 import {HypervisorResourceChartData} from "./hypervisor-resource-chart-data";
 import {FlavourStats, HypervisorFlavoursChartData} from "./hypervisor-flavours-chart-data";
-import {DndDropEvent} from "ngx-drag-drop";
+import { DndDropEvent, DndModule } from 'ngx-drag-drop';
+import { CommonModule } from '@angular/common';
+import { HighchartsChartComponent } from 'highcharts-angular';
+import { ServerComponent } from './server.component';
 
 @Component({
     selector: 'visa-admin-hypervisor',
     templateUrl: './hypervisor.component.html',
     styleUrls: ['./hypervisor.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    imports: [CommonModule, DndModule, HighchartsChartComponent, ServerComponent]
 })
 export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
 
+    readonly vcpuChartData = signal<HypervisorResourceChartData>(null);
+    readonly ramChartData = signal<HypervisorResourceChartData>(null);
+    readonly customChartData = signal<HypervisorResourceChartData[]>(null);
+    readonly flavoursChartData = signal<HypervisorFlavoursChartData>(null);
+    readonly acceptDrop = signal<boolean>(false);
+
     private _destroy$: Subject<boolean> = new Subject<boolean>();
-    private _loading: boolean;
     private _hypervisor: Hypervisor;
     private _index: number = 0;
     private _devicePools: DevicePool[];
@@ -38,20 +46,13 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
     private _isSelected: boolean = false;
 
     private _instanceCount: number;
-    private _instances: Instance[] = [];
+    private instances = signal<Instance[]>([]);
 
-    private _vcpuChartData: HypervisorResourceChartData;
-    private _ramChartData: HypervisorResourceChartData;
-    private _customChartData: HypervisorResourceChartData[];
-    private _flavoursChartData: HypervisorFlavoursChartData;
     private _flavourData: FlavourStats[];
 
-    private _highcharts: typeof Highcharts = Highcharts;
-
-    private _acceptDrop = false;
-    private _draggable: {instance: Instance, hypervisor: Hypervisor};
-    private _draggableChange: EventEmitter<{instance: Instance, hypervisor: Hypervisor}> = new EventEmitter();
-    private _onMigrateRequest$: EventEmitter<{instance: Instance, source: Hypervisor, target: Hypervisor}> = new EventEmitter();
+    private _draggable: {instance: Instance, hypervisor: Hypervisor, callback: (instance: Instance) => void};
+    private _draggableChange: EventEmitter<{instance: Instance, hypervisor: Hypervisor, callback: (instance: Instance) => void}> = new EventEmitter();
+    private _onMigrateRequest$: EventEmitter<{instance: Instance, source: Hypervisor, target: Hypervisor, callback: (instance: Instance) => void}> = new EventEmitter();
     private _reloadAllocations$: Subject<void>;
 
     private _latestInstanceRTTMean: number;
@@ -64,10 +65,6 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
 
     constructor(private readonly _apollo: Apollo,
                 private _el: ElementRef) {
-    }
-
-    get loading(): boolean {
-        return this._loading;
     }
 
     get hypervisor(): Hypervisor {
@@ -116,35 +113,6 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
         return this._instanceCount;
     }
 
-    get instances(): Instance[] {
-        return this._instances;
-    }
-
-    get vcpuChartData(): HypervisorResourceChartData {
-        return this._vcpuChartData;
-    }
-
-    get ramChartData(): HypervisorResourceChartData {
-        return this._ramChartData;
-    }
-
-    get customChartData(): HypervisorResourceChartData[] {
-        return this._customChartData;
-    }
-
-    get flavoursChartData(): HypervisorFlavoursChartData {
-        return this._flavoursChartData;
-    }
-
-    get highcharts(): typeof Highcharts {
-        return this._highcharts;
-    }
-
-    get acceptDrop(): boolean {
-        return this._acceptDrop;
-    }
-
-
     get latestInstanceRTTMean(): number {
         return this._latestInstanceRTTMean;
     }
@@ -158,7 +126,7 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
     }
 
     @Input()
-    set draggable(value: { instance: Instance; hypervisor: Hypervisor }) {
+    set draggable(value: { instance: Instance; hypervisor: Hypervisor; callback: (instance: Instance) => void }) {
         this._draggable = value;
 
         if (value) {
@@ -166,23 +134,23 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
             const flavourStats = this._flavourData == null ? null : this._flavourData.find(data => data.flavour.id === flavour.id);
             const instancePossible = flavourStats == null ? true : flavourStats.available > 0;
 
-            this._acceptDrop = value.hypervisor != this._hypervisor &&
+            this.acceptDrop.set(value.hypervisor != this._hypervisor &&
                 this._hypervisor?.status !== 'disabled' &&
                 this._hypervisor?.state !== 'down' &&
-                instancePossible;
+                instancePossible);
 
         } else {
-            this._acceptDrop = false;
+            this.acceptDrop.set(false);
         }
     }
 
     @Output()
-    get draggableChange(): EventEmitter<{ instance: Instance, hypervisor: Hypervisor }> {
+    get draggableChange(): EventEmitter<{ instance: Instance, hypervisor: Hypervisor, callback: (instance: Instance) => void }> {
         return this._draggableChange;
     }
 
     @Output()
-    get onMigrateRequest(): EventEmitter<{ instance: Instance; source: Hypervisor; target: Hypervisor }> {
+    get onMigrateRequest(): EventEmitter<{ instance: Instance; source: Hypervisor; target: Hypervisor, callback: (instance: Instance) => void }> {
         return this._onMigrateRequest$;
     }
 
@@ -248,13 +216,22 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
     }
 
     public onDraggable(draggable: {instance: Instance}) {
-        this._draggableChange.emit({instance: draggable.instance, hypervisor: this._hypervisor});
+        this._draggableChange.emit({instance: draggable.instance, hypervisor: this._hypervisor, callback: (instance) => this.onDragEnd(instance)});
+    }
+
+    public onDragEnd(instance: Instance): void {
+        this.instances.update(instances => {
+            return instances.map(anInstance => {
+                // Copy the instance object to force angular to think it is a new object and force re-render
+                return (anInstance.id === instance.id) ? {...instance} : anInstance;
+            })
+        })
     }
 
     public onDrop(event: DndDropEvent): void {
         const instance = event.data;
         if (instance.id == this._draggable.instance.id) {
-            this._onMigrateRequest$.next({instance: this._draggable.instance, source: this._draggable.hypervisor, target: this._hypervisor });
+            this._onMigrateRequest$.next({instance: this._draggable.instance, source: this._draggable.hypervisor, target: this._hypervisor, callback: this._draggable.callback });
         }
     }
 
@@ -268,12 +245,12 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
             .filter(resource => deviceResourceClasses.includes(resource.resourceClass));
         const hypervisorEnabled = this._hypervisor.status === 'enabled';
 
-        this._customChartData = customResources.map(resource => {
+        this.customChartData.set(customResources.map(resource => {
             const device = this._devicePools.find(device => device.resourceClass === resource.resourceClass);
             return new HypervisorResourceChartData(device.name, resource.total, resource.usage, hypervisorEnabled);
-        })
-        this._vcpuChartData = cpuData ? new HypervisorResourceChartData('vCPU', cpuData.total, cpuData.usage, hypervisorEnabled) : null;
-        this._ramChartData = ramData ? new HypervisorResourceChartData('RAM GB', ramData.total / 1024, ramData.usage / 1024, hypervisorEnabled) : null;
+        }));
+        this.vcpuChartData.set(cpuData ? new HypervisorResourceChartData('vCPU', cpuData.total, cpuData.usage, hypervisorEnabled) : null);
+        this.ramChartData.set(ramData ? new HypervisorResourceChartData('RAM GB', ramData.total / 1024, ramData.usage / 1024, hypervisorEnabled) : null);
 
         this._apollo.query<any>({
             query: gql`
@@ -327,7 +304,6 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
             }).pipe(
                 takeUntil(this._destroy$),
                 map(({data}) => ({hypervisor: data.hypervisor})),
-                tap(() => this._loading = false)
             ).subscribe(({hypervisor}) => {
                 this._hypervisor.allocations = hypervisor.allocations;
                 this._hypervisor.instanceRTTStats = hypervisor.instanceRTTStats;
@@ -338,8 +314,9 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
                     acc = acc + (current.instance != null ? 1 : 0);
                     return acc;
                 }, 0);
-                this._instances = hypervisor.allocations?.map(allocation => allocation.instance).filter(instance => !!instance);
-                this._instances.sort((i1, i2) => i1.id - i2.id);
+                const instances = hypervisor.allocations?.map(allocation => allocation.instance).filter(instance => !!instance);
+                instances.sort((i1, i2) => i1.id - i2.id);
+                this.instances.set(instances);
 
                 this._flavourData = cpuData ? this._flavours.map(flavour => {
                     const instanceCount = hypervisor.allocations
@@ -370,7 +347,7 @@ export class HypervisorComponent implements OnInit, OnDestroy, AfterViewInit, Af
                     };
                 }) : null;
 
-                this._flavoursChartData = this._flavourData ? new HypervisorFlavoursChartData(this._flavourData, hypervisorEnabled) : null;
+                this.flavoursChartData.set(this._flavourData ? new HypervisorFlavoursChartData(this._flavourData, hypervisorEnabled) : null);
             });
     }
 

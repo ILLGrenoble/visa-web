@@ -1,5 +1,5 @@
 <visa-admin-header></visa-admin-header>
-<div class="admin-container" *ngIf="instance">
+<div class="admin-container" *ngIf="instance()">
     <div class="admin-container--main">
         <div class="clr-row">
             <div class="clr-col-lg-12">
@@ -14,13 +14,13 @@
                                     <a [routerLink]="['/admin/compute/instances']">Instances</a>
                                 </li>
                                 <li class="admin-breadcrumbs-item">
-                                    {{ instance.name }}
+                                    {{ instance().name }}
                                 </li>
                             </ul>
                         </div>
                         <div class="admin-box-actions">
                             <visa-dropdown-menu>
-                                <visa-dropdown-menu-button><clr-icon shape="cog" class="is-solid"></clr-icon> Settings</visa-dropdown-menu-button>
+                                <visa-dropdown-menu-button><clr-icon shape="cog" solid=true></clr-icon> Settings</visa-dropdown-menu-button>
                                 <visa-dropdown-menu-item [divider]="true"></visa-dropdown-menu-item>
                                 <visa-dropdown-menu-item (click)="handleStart()">Start instance
                                 </visa-dropdown-menu-item>
@@ -41,7 +41,7 @@
                                     <b>ID</b>
                                 </dt>
                                 <dd>
-                                    {{ instance?.id }}
+                                    {{ instance()?.id }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -49,7 +49,7 @@
                                     <b>UID</b>
                                 </dt>
                                 <dd>
-                                    {{ instance?.uid }}
+                                    {{ instance()?.uid }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -57,15 +57,15 @@
                                     <b>Name</b>
                                 </dt>
                                 <dd>
-                                    {{ instance?.name }}
+                                    {{ instance()?.name }}
                                 </dd>
                             </div>
-                            <div *ngIf="instance?.hypervisor" class="admin-details-list-item">
+                            <div *ngIf="instance()?.hypervisor" class="admin-details-list-item">
                                 <dt>
                                     <b>Hypervisor</b>
                                 </dt>
                                 <dd>
-                                    {{ instance?.hypervisor.hostname }}
+                                    {{ instance()?.hypervisor.hostname }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -73,7 +73,7 @@
                                     <b>VDI Protocol</b>
                                 </dt>
                                 <dd>
-                                    {{ instance?.vdiProtocol?.name || 'undefined' }}
+                                    {{ instance()?.vdiProtocol?.name || 'undefined' }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -81,7 +81,7 @@
                                     <b>State</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.state.replace('_', ' ') | titlecase }}
+                                    {{ instance().state.replace('_', ' ') | titlecase }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -89,7 +89,7 @@
                                     <b>Comments</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.comments || 'No comments'}}
+                                    {{ instance().comments || 'No comments'}}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -97,8 +97,8 @@
                                     <b>Owner</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.owner.fullName }} (<a
-                                    href="mailto:{{ instance.owner.email }}">{{ instance.owner.email }}</a>)
+                                    {{ instance().owner.fullName }} (<a
+                                    href="mailto:{{ instance().owner.email }}">{{ instance().owner.email }}</a>)
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -106,7 +106,7 @@
                                     <b>Employer</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.owner.affiliation ? instance.owner.affiliation.name : 'No affiliation' }}
+                                    {{ instance().owner.affiliation ? instance().owner.affiliation.name : 'No affiliation' }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -114,7 +114,7 @@
                                     <b>Username</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.username }} ({{ instance.owner?.id }})
+                                    {{ instance().username }} ({{ instance().owner?.id }})
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -122,7 +122,7 @@
                                     <b>Creation date</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.createdAt | date:'dd-MM-yyyy HH:mm' }}
+                                    {{ instance().createdAt | date:'dd-MM-yyyy HH:mm' }}
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
@@ -134,13 +134,13 @@
                                         <label>Instance is immortal</label>
                                         <span style="display: inline-block">
                                             <clr-toggle-wrapper style="margin-left: 16px; padding-top: 7px">
-                                                <input type="checkbox" clrToggle [checked]="isImmortal"  (change)="toggleImmortal()" />
+                                                <input type="checkbox" clrToggle [checked]="isImmortal()"  (change)="toggleImmortal()" />
                                             </clr-toggle-wrapper>
                                         </span>
                                     </div>
-                                    <div *ngIf="!isImmortal" style="margin-top:6px;">
+                                    <div *ngIf="!isImmortal()" style="margin-top:6px;">
                                         <div *ngIf="!settingDate">
-                                            {{ instance.terminationDate | date:'dd-MM-yyyy HH:mm' }}
+                                            {{ instance().terminationDate | date:'dd-MM-yyyy HH:mm' }}
                                             <button class="btn btn-sm" type="button" (click)="settingDate = true" style="margin-left: 16px">Modify lifetime</button>
                                         </div>
                                         <div *ngIf="settingDate">
@@ -158,21 +158,21 @@
                                     <b>Flavour</b>
                                 </dt>
                                 <dd>
-                                    {{ instance.plan.flavour.name }}
-                                    <span *ngFor="let deviceAllocation of instance.deviceAllocations" style="margin-left: 8px;" class="label">{{deviceAllocation | instanceDeviceAllocation}}</span>
+                                    {{ instance().plan.flavour.name }}
+                                    <span *ngFor="let deviceAllocation of instance().deviceAllocations" style="margin-left: 8px;" class="label">{{deviceAllocation | instanceDeviceAllocation}}</span>
                                 </dd>
                             </div>
                             <div class="admin-details-list-item">
                                 <dt>
                                     <b>Image</b>
                                 </dt>
-                                <dd>{{  formatImageName(instance.plan.image) }}</dd>
+                                <dd>{{  formatImageName(instance().plan.image) }}</dd>
                             </div>
                             <div class="admin-details-list-item">
                                 <dt>
                                     <b>Keyboard layout</b>
                                 </dt>
-                                <dd>{{ instance.keyboardLayout }}</dd>
+                                <dd>{{ instance().keyboardLayout }}</dd>
                             </div>
                         </dl>
                     </div>
@@ -181,19 +181,19 @@
                             <visa-tab-title>Cloud details</visa-tab-title>
                             <visa-tab-content>
                                 <visa-admin-instance-cloud-details
-                                    [instance]="instance"></visa-admin-instance-cloud-details>
+                                    [instance]="instance()"></visa-admin-instance-cloud-details>
                             </visa-tab-content>
                         </visa-tab>
                         <visa-tab id="thumbnail">
                             <visa-tab-title>Thumbnail</visa-tab-title>
                             <visa-tab-content>
-                                <visa-instance-thumbnail [uid]="instance.uid"></visa-instance-thumbnail>
+                                <visa-instance-thumbnail [uid]="instance().uid"></visa-instance-thumbnail>
                             </visa-tab-content>
                         </visa-tab>
                         <visa-tab id="sessions">
                             <visa-tab-title>Sessions</visa-tab-title>
                             <visa-tab-content>
-                                <visa-admin-instance-sessions [instance]="instance" [refresh]="refreshSession$"></visa-admin-instance-sessions>
+                                <visa-admin-instance-sessions [instance]="instance()" [refresh]="refreshSession$"></visa-admin-instance-sessions>
                             </visa-tab-content>
                             <visa-tab-actions>
                                 <button class="visa-tabs-btn" (click)="this.refreshSession$.next(true)">
@@ -204,21 +204,21 @@
                         <visa-tab id="members">
                             <visa-tab-title>Members</visa-tab-title>
                             <visa-tab-content>
-                                <visa-admin-instance-members [instance]="instance"></visa-admin-instance-members>
+                                <visa-admin-instance-members [instance]="instance()"></visa-admin-instance-members>
                             </visa-tab-content>
                         </visa-tab>
                         <visa-tab id="experiments">
                             <visa-tab-title>Experiments</visa-tab-title>
                             <visa-tab-content>
                                 <visa-admin-instance-experiments
-                                    [instance]="instance"></visa-admin-instance-experiments>
+                                    [instance]="instance()"></visa-admin-instance-experiments>
                             </visa-tab-content>
                         </visa-tab>
                         <visa-tab>
                             <visa-tab-title>Instance Attributes</visa-tab-title>
                             <visa-tab-content>
                                 <visa-admin-instance-attributes
-                                    [instance]="instance"></visa-admin-instance-attributes>
+                                    [instance]="instance()"></visa-admin-instance-attributes>
                             </visa-tab-content>
                         </visa-tab>
                     </visa-tabs>

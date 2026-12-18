@@ -53,7 +53,7 @@
 
                 <clr-combobox-container>
                     <label for="instruments">Instruments</label>
-                    <clr-combobox clrMulti="true" id="instruments" formControlName="instruments">
+                    <clr-combobox clrMulti="true" id="instruments" [(ngModel)]="flavourInstruments" [ngModelOptions]="{standalone: true}">
                         <ng-container *clrOptionSelected="let selected">
                             {{selected?.name}}
                         </ng-container>
@@ -68,7 +68,7 @@
 
                 <clr-combobox-container>
                     <label for="roles">Roles</label>
-                    <clr-combobox clrMulti="true" id="roles" formControlName="roles">
+                    <clr-combobox clrMulti="true" id="roles" [(ngModel)]="flavourRoles" [ngModelOptions]="{standalone: true}">
                         <ng-container *clrOptionSelected="let selected">
                             {{selected?.name}}
                         </ng-container>
@@ -98,7 +98,7 @@
 
                         <clr-input-container class="role-clr-container">
                             <label for="lifetime-duration" class="role-clr-container-label">Lifetime</label>
-                            <input id="lifetime-duration" clrInput formControlName="lifetimeText" placeholder="e.g. 2d, 12h, 1h30m, etc" class="clr-col-md-2"/>
+                            <input id="lifetime-duration" clrInput formControlName="lifetimeText" placeholder="e.g. 2d, 12h, 1h30m, etc" class="clr-col-md-8"/>
                             <clr-control-error *ngIf="rl.get('lifetimeText')?.hasError('invalidDuration')" style="width: 180px">
                                 Invalid duration format (use d, h, m — e.g. 2d3h30m)
                             </clr-control-error>

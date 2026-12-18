@@ -12,7 +12,7 @@
             <div class="alert-items">
                 <div class="alert-item static">
                     <div class="alert-icon-wrapper">
-                        <clr-icon class="alert-icon" shape="info-alert"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-circle"></clr-icon>
                     </div>
                     <span class="alert-text">
                     Any rules associated to this security group will also be deleted. Are you sure you want to delete the security group {{ securityGroupToDelete?.name}}?
@@ -24,7 +24,7 @@
 
     <div class="modal-footer">
         <button (click)="onDeleteModalClosed()" class="btn btn-outline">Cancel</button>
-        <button (click)="onConfirmDelete()" class="btn btn-warning-outline">Delete</button>
+        <button (click)="onConfirmDelete()" class="btn btn-danger-outline">Delete</button>
     </div>
 </clr-modal>
 
@@ -35,7 +35,7 @@
     </button>
 </div>
 <div class="filters-box-body">
-    <clr-datagrid [clrDgLoading]="loading">
+    <clr-datagrid [clrDgLoading]="loading()">
         <clr-dg-column>Security Group</clr-dg-column>
         <clr-dg-column>Actions</clr-dg-column>
         <clr-dg-row *clrDgItems="let securityGroup of filteredSecurityGroups">

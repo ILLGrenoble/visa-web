@@ -1,12 +1,18 @@
 import {AfterViewInit, Component, Inject, OnDestroy, OnInit} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { Subject} from 'rxjs';
-import {NgxFileSysContext} from "@illgrenoble/ngx-fs-client";
+import {
+    NgxFileSysContext,
+    NgxFileSysModule,
+} from '@illgrenoble/ngx-fs-client';
+import { CdkDragModule } from '@clr/angular';
+import { CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
 
 @Component({
     selector: 'visa-file-manager-dialog',
     templateUrl: './file-manager.component.html',
     styleUrls: ['./file-manager.component.scss'],
+    imports: [MatDialogModule, NgxFileSysModule, CdkDragHandle, CdkDrag, CdkDragModule],
 })
 export class FileManagerComponent implements OnInit, OnDestroy, AfterViewInit {
 

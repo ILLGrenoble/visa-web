@@ -1,35 +1,34 @@
-import {Component, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
+import {Component, model, OnDestroy, OnInit, signal, ViewEncapsulation} from '@angular/core';
 import {Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
 import {map, takeUntil} from 'rxjs/operators';
 import gql from 'graphql-tag';
-import {CloudClient} from '../../../core/graphql';
+import {CloudClient} from '../../graphql';
+import { CommonModule } from '@angular/common';
+import { CloudHeaderComponent, HeaderComponent } from '../../common';
+import { ClrSelectModule } from '@clr/angular';
+import { SecurityGroupFiltersComponent } from '../security-group-filters';
+import { SecurityGroupsComponent } from '../security-groups';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-admin-security-groups-overview',
     templateUrl: './security-groups-overview.component.html',
     encapsulation: ViewEncapsulation.None,
-    styleUrls: ['./security-groups-overview.component.scss']
+    styleUrls: ['./security-groups-overview.component.scss'],
+    imports: [CommonModule, FormsModule, HeaderComponent, CloudHeaderComponent, ClrSelectModule, SecurityGroupsComponent, SecurityGroupFiltersComponent],
 })
 
 export class SecurityGroupsOverviewComponent implements OnInit, OnDestroy {
 
+    readonly multiCloudEnabled = signal<boolean>(false);
+    readonly selectedCloudClient = model<CloudClient>(null);
+
     private _cloudClients: CloudClient[];
     private _refreshSecurityGroupLimits$: Subject<void> = new Subject();
     private _destroy$: Subject<boolean> = new Subject<boolean>();
-    private _selectedCloudClient: CloudClient;
-    private _multiCloudEnabled = false;
 
     constructor(private readonly _apollo: Apollo) {
-    }
-
-
-    get selectedCloudClient(): CloudClient {
-        return this._selectedCloudClient;
-    }
-
-    set selectedCloudClient(value: CloudClient) {
-        this._selectedCloudClient = value;
     }
 
     get refreshSecurityGroupLimits$(): Subject<void> {
@@ -38,10 +37,6 @@ export class SecurityGroupsOverviewComponent implements OnInit, OnDestroy {
 
     get cloudClients(): CloudClient[] {
         return this._cloudClients;
-    }
-
-    get multiCloudEnabled(): boolean {
-        return this._multiCloudEnabled;
     }
 
     public ngOnInit(): void {
@@ -62,8 +57,8 @@ export class SecurityGroupsOverviewComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe(({cloudClients}) => {
             this._cloudClients = cloudClients;
-            this._selectedCloudClient = this._cloudClients[0];
-            this._multiCloudEnabled = cloudClients.length > 1;
+            this.selectedCloudClient.set(this._cloudClients[0]);
+            this.multiCloudEnabled.set(cloudClients.length > 1);
         });
     }
 

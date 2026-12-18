@@ -1,48 +1,37 @@
-import {Component, OnDestroy, OnInit} from "@angular/core";
+import {Component, OnDestroy, OnInit, signal } from "@angular/core";
 import {Subject} from "rxjs";
 import gql from "graphql-tag";
 import {map, takeUntil, tap} from "rxjs/operators";
 import {Apollo} from "apollo-angular";
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from '@openng/ngx-toastr';
 import {Title} from "@angular/platform-browser";
-import {ActivatedRoute, Router} from "@angular/router";
-import {BookingRequest, FlavourAvailabilitiesFuture, Flavour, BookingToken, Image} from "../../../core/graphql";
-import {FormControl, FormGroup, Validators} from "@angular/forms";
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {BookingRequest, FlavourAvailabilitiesFuture, Flavour, BookingToken, Image} from "../../graphql";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CommonModule, DatePipe, TitleCasePipe } from '@angular/common';
+import { ClrDatagridModule, ClrFormsModule } from '@clr/angular';
+import { BookingHeaderComponent, HeaderComponent } from '../../common';
+import { AvailabilityComponent } from '../availabilities';
 
 @Component({
     selector: 'visa-admin-booking-request',
     templateUrl: './booking-request.component.html',
     styleUrls: ['./booking-request.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, DatePipe, TitleCasePipe, ClrFormsModule, ClrDatagridModule, RouterLink, HeaderComponent, BookingHeaderComponent, AvailabilityComponent],
 })
 export class BookingRequestComponent implements OnInit, OnDestroy {
 
-    private _destroy$: Subject<boolean> = new Subject<boolean>();
-    private _loading: boolean;
+    readonly loading = signal<boolean>(false);
+    readonly bookingRequest = signal<BookingRequest>(null);
+    readonly availabilities = signal<FlavourAvailabilitiesFuture[]>([]);
+    readonly tokens = signal<BookingToken[]>([]);
 
-    private _bookingRequest: BookingRequest;
-    private _availabilities: FlavourAvailabilitiesFuture[] = [];
-    private _tokens: BookingToken[] = [];
+    private _destroy$: Subject<boolean> = new Subject<boolean>();
 
     private _form = new FormGroup({
         comments: new FormControl(null, Validators.compose([Validators.maxLength(2500)])),
     });
     private _accepted: boolean = null;
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    get bookingRequest(): BookingRequest {
-        return this._bookingRequest;
-    }
-
-    get availabilities(): FlavourAvailabilitiesFuture[] {
-        return this._availabilities;
-    }
-
-    get tokens(): BookingToken[] {
-        return this._tokens;
-    }
 
     get form(): FormGroup {
         return this._form;
@@ -65,7 +54,7 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
     constructor(private readonly _apollo: Apollo,
                 private _route: ActivatedRoute,
                 private _router: Router,
-                private readonly _notifierService: NotifierService,
+                private readonly _toastrService: ToastrService,
                 private readonly _titleService: Title) {
     }
 
@@ -74,7 +63,7 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
 
         this._titleService.setTitle(`Requests | Bookings | Admin | VISA`);
 
-        this._loading = true;
+        this.loading.set(true);
         this._apollo.query<any>({
             query: gql`
                 query bookingRequest($id: Int!) {
@@ -148,8 +137,8 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$),
             map(({data}) => data),
         ).subscribe(({bookingRequest}) => {
-            this._bookingRequest = bookingRequest;
-            const flavours = this._bookingRequest.flavours.map(flavour => flavour.flavour);
+            this.bookingRequest.set(bookingRequest);
+            const flavours = this.bookingRequest().flavours.map(flavour => flavour.flavour);
             this._getFlavourAvailabilities(flavours);
             if (bookingRequest.state === 'ACCEPTED') {
                 this._getTokens();
@@ -163,19 +152,19 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
     }
 
     protected creationHistory() {
-        return this._bookingRequest.history.find(history => history.state === 'CREATED');
+        return this.bookingRequest().history.find(history => history.state === 'CREATED');
     }
 
     protected acceptedHistory() {
-        return this._bookingRequest.history.find(history => history.state === 'ACCEPTED');
+        return this.bookingRequest().history.find(history => history.state === 'ACCEPTED');
     }
 
     protected refusedHistory() {
-        return this._bookingRequest.history.find(history => history.state === 'REFUSED');
+        return this.bookingRequest().history.find(history => history.state === 'REFUSED');
     }
 
     protected durationDays() {
-        return (new Date(this._bookingRequest.endDate).getTime() - new Date(this._bookingRequest.startDate).getTime()) / (24 * 60 * 60 * 1000);
+        return (new Date(this.bookingRequest().endDate).getTime() - new Date(this.bookingRequest().startDate).getTime()) / (24 * 60 * 60 * 1000);
     }
 
     protected getCpuView(flavour: Flavour): string {
@@ -274,18 +263,18 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
                         }
                     }
             `,
-            variables: {id: this._bookingRequest.id, response: data},
+            variables: {id: this.bookingRequest().id, response: data},
         }).pipe(
             takeUntil(this._destroy$),
             map(({data}) => data),
         ).subscribe({
             next: ({bookingRequestResponse}) => {
-                this._notifierService.notify('success', 'Booking request has been successfully modified');
-                this._bookingRequest = bookingRequestResponse;
+                this._toastrService.success('Booking request has been successfully modified');
+                this.bookingRequest.set(bookingRequestResponse);
                 this._getTokens();
             },
             error: (error) => {
-                this._notifierService.notify('error', error);
+                this._toastrService.error(error);
             }
         })
 
@@ -330,9 +319,9 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
         }).pipe(
             takeUntil(this._destroy$),
             map(({data}) => data),
-            tap(() => this._loading = false)
+            tap(() => this.loading.set(false))
         ).subscribe(({flavourAvailabilitiesFutures}) => {
-            this._availabilities = flavourAvailabilitiesFutures;
+            this.availabilities.set(flavourAvailabilitiesFutures);
         });
 
     }
@@ -371,13 +360,13 @@ export class BookingRequestComponent implements OnInit, OnDestroy {
                 }
             `,
             variables: {
-                bookingRequestId: this._bookingRequest.id,
+                bookingRequestId: this.bookingRequest().id,
             },
         }).pipe(
             takeUntil(this._destroy$),
             map(({data}) => data),
         ).subscribe(({bookingTokens}) => {
-            this._tokens = bookingTokens;
+            this.tokens.set(bookingTokens);
         });
 
     }

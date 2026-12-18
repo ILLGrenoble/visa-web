@@ -1,10 +1,14 @@
 import {Component, Input} from '@angular/core';
-import {BookingRequest, Flavour} from "../../../core";
+import {BookingRequest, Flavour} from "@core";
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { checkIcon, ClarityIcons, ClrIcon } from '@clr/angular';
 
 @Component({
     selector: 'visa-booking-card',
     templateUrl: './booking-card.component.html',
     styleUrls: ['./booking-card.component.scss'],
+    imports: [CommonModule, RouterLink, ClrIcon],
 })
 export class BookingCardComponent {
 
@@ -33,6 +37,7 @@ export class BookingCardComponent {
         } else if (this._booking.state == 'REFUSED') {
             return 'The request has been refused';
         }
+        return '';
     }
 
     get bookingActive(): boolean {
@@ -41,6 +46,7 @@ export class BookingCardComponent {
     }
 
     constructor() {
+        ClarityIcons.addIcons(checkIcon);
     }
 
     protected getCpuView(flavour: Flavour): string {

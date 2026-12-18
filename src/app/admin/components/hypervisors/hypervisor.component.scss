@@ -137,7 +137,9 @@ $hypervisor-selected-color: #7eb2d6;
         }
 
         .chart-title-main {
-            font-weight: 500;
+            width: 64px;
+            text-wrap: wrap;
+            font-weight: 400;
             text-align: center;
         }
     }

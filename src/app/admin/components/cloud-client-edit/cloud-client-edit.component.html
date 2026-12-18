@@ -49,13 +49,15 @@
                 </div>
 
                 <div class="form-control-container">
-                    <clr-input-container *ngIf="!readonly" class="form-control-input">
+                    <clr-toggle-container clrInline *ngIf="!readonly">
                         <label for="visible">Visible</label>
-                        <input type="checkbox" clrInput clrToggle id="visible" formControlName="visible" [readOnly]="readonly" />
+                        <clr-toggle-wrapper>
+                            <input type="checkbox" clrToggle id="visible" formControlName="visible" [readOnly]="readonly"/>
+                        </clr-toggle-wrapper>
                         <clr-control-helper *ngIf="!readonly">
                             A provider that is not set to visible can only used by administrators (images and flavours can not be used by standard users). This is useful for testing a provider before making it public.
                         </clr-control-helper>
-                    </clr-input-container>
+                    </clr-toggle-container>
                     <div  class="form-control-right">
                     </div>
                 </div>
@@ -166,7 +168,7 @@
                     </div>
                 </div>
 
-                <div class="form-control-container">
+                <div *ngIf="!readonly" class="form-control-container">
                     <div class="form-control-input">
                     </div>
                     <div class="form-control-right">

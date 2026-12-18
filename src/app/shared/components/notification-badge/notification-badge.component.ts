@@ -1,42 +1,27 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import { Component, input, Input, OnDestroy, OnInit, signal } from '@angular/core';
 import {Subject} from 'rxjs';
 import {filter, map, takeUntil} from 'rxjs/operators';
 import {Store} from '@ngrx/store';
-import {ApplicationState, ClientNotification, selectAdminNotifications} from '../../../core';
+import {ApplicationState, ClientNotification, selectAdminNotifications} from '@core';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-notification-badge',
     styleUrls: ['./notification-badge.component.scss'],
     templateUrl: './notification-badge.component.html',
+    imports: [CommonModule],
 })
 export class NotificationBadgeComponent implements OnInit , OnDestroy {
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _clientNotifications: ClientNotification[];
-
-    private _count: number;
-
     @Input()
     public badgeTags: string[];
 
-    @Input()
-    public showCount: boolean;
-
-    @Input()
-    public backgroundColor: string;
-
-    get clientNotifications(): ClientNotification[] {
-        return this._clientNotifications;
-    }
-
-    get isActive(): boolean {
-        return this._clientNotifications?.length > 0;
-    }
-
-    get count(): number {
-        return this._count;
-    }
+    readonly showCount = input<boolean>();
+    readonly backgroundColor = input<string>();
+    readonly count = signal<number>(null);
+    readonly isActive = signal<boolean>(false);
 
     constructor(private store: Store<ApplicationState>) {
     }
@@ -61,8 +46,8 @@ export class NotificationBadgeComponent implements OnInit , OnDestroy {
                         }
                     }))
             ).subscribe((clientNotifications: ClientNotification[]) => {
-            this._clientNotifications = clientNotifications;
-            this._count = this._clientNotifications.reduce((previousSum, notification) => previousSum + notification.count, 0);
+            this.count.set(clientNotifications.reduce((previousSum, notification) => previousSum + notification.count, 0));
+            this.isActive.set(this.count() > 0);
         });
     }
 }

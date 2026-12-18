@@ -1,13 +1,16 @@
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {Apollo} from 'apollo-angular';
-import {Instance, InstanceMember} from 'app/core/graphql';
+import {Instance, InstanceMember} from '../../graphql';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {map, takeUntil} from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { ClrDatagridModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-instance-members',
     templateUrl: './instance-members.component.html',
+    imports: [CommonModule, ClrDatagridModule],
 })
 export class InstanceMembersComponent implements OnInit, OnDestroy {
 

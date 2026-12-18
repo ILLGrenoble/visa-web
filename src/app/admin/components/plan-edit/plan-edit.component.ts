@@ -1,18 +1,27 @@
 import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {Flavour, Image, Plan, PlanInput} from '../../../core/graphql';
-import {FormControl, FormGroup, Validators} from '@angular/forms';
+import {Flavour, Image, Plan, PlanInput} from '../../graphql';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {Subject} from 'rxjs';
 import gql from 'graphql-tag';
 import {map, takeUntil} from 'rxjs/operators';
 import {Apollo} from 'apollo-angular';
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { ClrCheckboxModule, ClrInputModule, ClrModalModule, ClrSelectModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-plan-edit',
     templateUrl: './plan-edit.component.html',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        ClrModalModule,
+        ClrSelectModule,
+        ClrInputModule,
+        ClrCheckboxModule,
+    ],
 })
 export class PlanEditComponent implements OnInit, OnDestroy {
-
     private _form: FormGroup;
     private _flavours: Flavour[];
     private _compatibleFlavours: Flavour[];
@@ -22,10 +31,9 @@ export class PlanEditComponent implements OnInit, OnDestroy {
     private _multiCloudEnabled = false;
 
     private _planId: number;
-    private _modalData$: Subject<{plan: Plan, clone: boolean}>;
+    private _modalData$: Subject<{ plan: Plan; clone: boolean }>;
     private _showEditModal = false;
     private _onSave$: EventEmitter<void> = new EventEmitter<void>();
-
 
     get showEditModal(): boolean {
         return this._showEditModal;
@@ -36,7 +44,7 @@ export class PlanEditComponent implements OnInit, OnDestroy {
     }
 
     @Input()
-    set modalData$(value: Subject<{ plan: Plan, clone: boolean }>) {
+    set modalData$(value: Subject<{ plan: Plan; clone: boolean }>) {
         this._modalData$ = value;
     }
 
@@ -65,9 +73,10 @@ export class PlanEditComponent implements OnInit, OnDestroy {
         return this._title;
     }
 
-    constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
-
+    constructor(
+        private readonly _apollo: Apollo,
+        private readonly _toastrService: ToastrService,
+    ) {
         this._form = new FormGroup({
             image: new FormControl(null, Validators.required),
             flavour: new FormControl(null, Validators.required),
@@ -76,10 +85,8 @@ export class PlanEditComponent implements OnInit, OnDestroy {
     }
 
     public ngOnInit(): void {
-        this._modalData$.pipe(
-            takeUntil(this._destroy$),
-        ).subscribe(data => {
-            const {plan, clone} = data;
+        this._modalData$.pipe(takeUntil(this._destroy$)).subscribe((data) => {
+            const { plan, clone } = data;
 
             this._planId = null;
             if (plan) {
@@ -90,7 +97,6 @@ export class PlanEditComponent implements OnInit, OnDestroy {
                     this._planId = plan.id;
                 }
                 this._createFormFromPlan(plan);
-
             } else {
                 this._title = `Create plan`;
                 this._resetForm();
@@ -98,47 +104,49 @@ export class PlanEditComponent implements OnInit, OnDestroy {
             this._showEditModal = true;
         });
 
-        this._apollo.query<any>({
-            query: gql`
-                query {
-                    images {
-                        id
-                        name
-                        version
-                        cloudClient {
+        this._apollo
+            .query<any>({
+                query: gql`
+                    query {
+                        images {
+                            id
+                            name
+                            version
+                            cloudClient {
+                                id
+                                name
+                            }
+                        }
+                        flavours {
+                            id
+                            name
+                            cloudClient {
+                                id
+                                name
+                            }
+                        }
+                        cloudClients {
                             id
                             name
                         }
                     }
-                    flavours  {
-                        id
-                        name
-                        cloudClient {
-                            id
-                            name
-                        }
-                    }
-                    cloudClients {
-                        id
-                        name
-                    }
-                }
-            `
-        }).pipe(
-            map(({data}) => ({
+                `,
+            })
+            .pipe(
+                map(({ data }) => ({
                     images: data.images,
                     flavours: data.flavours,
                     cloudClients: data.cloudClients,
-                })
-            ),
-            takeUntil(this._destroy$)
-        ).subscribe(({images, flavours, cloudClients}) => {
-            this._multiCloudEnabled = cloudClients.length > 1;
-            this._images = images;
-            flavours.unshift(null);
-            this._flavours = flavours;
-            this.onImageChange();
-        });
+                })),
+                takeUntil(this._destroy$),
+            )
+            .subscribe(({ images, flavours, cloudClients }) => {
+                this._multiCloudEnabled = cloudClients.length > 1;
+                this._images = images;
+                flavours.unshift(null);
+                this._flavours = flavours;
+                this.onImageChange();
+            });
     }
 
     ngOnDestroy(): void {
@@ -161,15 +169,11 @@ export class PlanEditComponent implements OnInit, OnDestroy {
     }
 
     private _createFormFromPlan(plan: Plan): void {
-        const {
-            image,
-            flavour,
-            preset,
-        } = plan;
+        const { image, flavour, preset } = plan;
         this.form.reset({
             image,
             flavour,
-            preset
+            preset,
         });
         this.onImageChange();
     }
@@ -185,8 +189,14 @@ export class PlanEditComponent implements OnInit, OnDestroy {
 
     public imageName(image: Image): string {
         if (this._multiCloudEnabled) {
-            return image ? image.name + ' (version ' + image.version + ', ' + image.cloudClient.name + ' cloud provider)' : '';
-
+            return image
+                ? image.name +
+                      ' (version ' +
+                      image.version +
+                      ', ' +
+                      image.cloudClient.name +
+                      ' cloud provider)'
+                : '';
         } else {
             return image ? image.name + ' (version ' + image.version + ')' : '';
         }
@@ -196,10 +206,20 @@ export class PlanEditComponent implements OnInit, OnDestroy {
         const currentImage = this._form.value.image;
         if (currentImage) {
             const cloudClient = currentImage.cloudClient;
-            this._compatibleFlavours = cloudClient != null ? this._flavours.filter(flavour => flavour == null || flavour.cloudClient?.id === cloudClient.id) : [];
+            this._compatibleFlavours =
+                cloudClient != null
+                    ? this._flavours.filter(
+                          (flavour) =>
+                              flavour == null || flavour.cloudClient?.id === cloudClient.id,
+                      )
+                    : [];
             const currentFlavour = this._form.value.flavour;
             if (currentFlavour) {
-                if (!this._compatibleFlavours.find(flavour => flavour ? flavour.id === currentFlavour.id : false)) {
+                if (
+                    !this._compatibleFlavours.find((flavour) =>
+                        flavour ? flavour.id === currentFlavour.id : false,
+                    )
+                ) {
                     this.form.controls.flavour.reset();
                 }
             }
@@ -211,7 +231,7 @@ export class PlanEditComponent implements OnInit, OnDestroy {
     }
 
     public submit(): void {
-        const {image, flavour, preset} = this.form.value;
+        const { image, flavour, preset } = this.form.value;
         const input = {
             imageId: image.id,
             flavourId: flavour.id,
@@ -222,52 +242,11 @@ export class PlanEditComponent implements OnInit, OnDestroy {
 
     private _savePlan(input: PlanInput): void {
         if (this._planId == null) {
-            this._apollo.mutate<any>({
-                mutation: gql`
-                    mutation CreatePlan($input: PlanInput!){
-                        createPlan(input: $input) {
-                            id
-                            image {
-                                id
-                                name
-                                description
-                                icon
-                                computeId
-                                visible
-                                cloudClient {
-                                    id
-                                    name
-                                }
-                            }
-                            flavour {
-                                id
-                                name
-                                memory
-                                cpu
-                                computeId
-                            }
-                        }
-                    }
-                `,
-                variables: {input},
-            }).pipe(
-                takeUntil(this._destroy$)
-            ).subscribe({
-                next: () => {
-                    this._notifierService.notify('success', 'Plan created');
-                    this._showEditModal = false;
-                    this._onSave$.next();
-                },
-                error: (error) => {
-                    this._notifierService.notify('error', error);
-                }
-            })
-
-        } else {
-            this._apollo.mutate<any>({
-                mutation: gql`
-                        mutation UpdatePlan($id: Int!,$input: PlanInput!){
-                            updatePlan(id:$id,input:$input) {
+            this._apollo
+                .mutate<any>({
+                    mutation: gql`
+                        mutation CreatePlan($input: PlanInput!) {
+                            createPlan(input: $input) {
                                 id
                                 image {
                                     id
@@ -291,20 +270,61 @@ export class PlanEditComponent implements OnInit, OnDestroy {
                             }
                         }
                     `,
-                variables: {id: this._planId, input},
-            }).pipe(
-                takeUntil(this._destroy$)
-            ).subscribe({
-                next: () => {
-                    this._notifierService.notify('success', 'Plan saved');
-                    this._showEditModal = false;
-                    this._onSave$.next();
-                },
-                error: (error) => {
-                    this._notifierService.notify('error', error);
-                }
-            })
+                    variables: { input },
+                })
+                .pipe(takeUntil(this._destroy$))
+                .subscribe({
+                    next: () => {
+                        this._toastrService.success('Plan created');
+                        this._showEditModal = false;
+                        this._onSave$.next();
+                    },
+                    error: (error) => {
+                        this._toastrService.error(error);
+                    },
+                });
+        } else {
+            this._apollo
+                .mutate<any>({
+                    mutation: gql`
+                        mutation UpdatePlan($id: Int!, $input: PlanInput!) {
+                            updatePlan(id: $id, input: $input) {
+                                id
+                                image {
+                                    id
+                                    name
+                                    description
+                                    icon
+                                    computeId
+                                    visible
+                                    cloudClient {
+                                        id
+                                        name
+                                    }
+                                }
+                                flavour {
+                                    id
+                                    name
+                                    memory
+                                    cpu
+                                    computeId
+                                }
+                            }
+                        }
+                    `,
+                    variables: { id: this._planId, input },
+                })
+                .pipe(takeUntil(this._destroy$))
+                .subscribe({
+                    next: () => {
+                        this._toastrService.success('Plan saved');
+                        this._showEditModal = false;
+                        this._onSave$.next();
+                    },
+                    error: (error) => {
+                        this._toastrService.error(error);
+                    },
+                });
         }
     }
-
 }

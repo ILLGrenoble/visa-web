@@ -5,7 +5,8 @@ import {Component, Input} from '@angular/core';
  */
 @Component({
     selector: 'ngx-remote-desktop-toolbar-item',
-    template: `<li class="ngx-remote-desktop-toolbar-item"><ng-content></ng-content></li>`
+    template: `<li class="ngx-remote-desktop-toolbar-item"><ng-content></ng-content></li>`,
+    standalone: false,
 })
 export class ToolbarItemComponent {
 

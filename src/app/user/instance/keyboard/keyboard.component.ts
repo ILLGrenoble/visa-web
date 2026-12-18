@@ -1,14 +1,19 @@
 import {AfterViewInit, Component, ElementRef, Inject, Renderer2, ViewChild, ViewEncapsulation} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import {VirtualDesktopManager} from '@vdi';
 import {de, en, fr} from './layouts';
 import Guacamole from "guacamole-common-js";
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
+import { CdkDragModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-instance-keyboard-dialog',
     templateUrl: './keyboard.component.html',
     styleUrls: ['./keyboard.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    imports: [MatDialogModule, CommonModule, FormsModule, CdkDragHandle, CdkDrag, CdkDragModule]
 })
 export class KeyboardComponent implements AfterViewInit {
 

@@ -4,7 +4,7 @@ import {JsonObject, JsonProperty} from 'json2typescript';
 export class ConnectedUser {
 
     @JsonProperty('id', String)
-    private _id: number = undefined;
+    private _id: string = undefined;
 
     @JsonProperty('fullName', String)
     private _fullName: string = undefined;
@@ -13,11 +13,11 @@ export class ConnectedUser {
     private _role: string = undefined;
 
 
-    get id(): number {
+    get id(): string {
         return this._id;
     }
 
-    set id(value: number) {
+    set id(value: string) {
         this._id = value;
     }
 

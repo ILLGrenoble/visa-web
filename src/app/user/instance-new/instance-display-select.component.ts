@@ -1,13 +1,18 @@
 import {Component, OnDestroy, OnInit, Input, Output} from '@angular/core';
-import {combineLatest, BehaviorSubject, Subject, window} from 'rxjs';
+import {BehaviorSubject, Subject} from 'rxjs';
 import {filter, takeUntil} from 'rxjs/operators';
 import {Protocol, Plan, ConfigService} from "@core";
 import {InstanceDisplayHelper, ScreenArrangement, ScreenResolution} from "./instance-display-helper";
+import { CommonModule } from '@angular/common';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { FormsModule } from '@angular/forms';
+import { ClarityIcons, ClarityModule, ClrIcon, displayIcon } from '@clr/angular';
 
 @Component({
     selector: 'visa-instance-display-select',
     templateUrl: './instance-display-select.component.html',
     styleUrls: ['./instance-display-select.component.scss'],
+    imports: [CommonModule, NgSelectModule, FormsModule, ClrIcon, ClarityModule]
 })
 export class InstanceDisplaySelectComponent implements OnInit, OnDestroy {
 
@@ -113,6 +118,7 @@ export class InstanceDisplaySelectComponent implements OnInit, OnDestroy {
     public arrangement: Subject<ScreenArrangement> = new Subject<ScreenArrangement>();
 
     constructor(private _configurationService: ConfigService) {
+        ClarityIcons.addIcons(displayIcon);
     }
 
     public ngOnInit(): void {

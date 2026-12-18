@@ -5,7 +5,7 @@
 
 <div class="admin-container">
     <div class="admin-container--main">
-        <clr-datagrid id="datagrid" [clrDgLoading]="loading">
+        <clr-datagrid id="datagrid" [clrDgLoading]="loading()">
             <clr-dg-column>ID</clr-dg-column>
             <clr-dg-column>Name</clr-dg-column>
             <clr-dg-column>Owner</clr-dg-column>
@@ -21,7 +21,7 @@
                 There are no instance extension requests to handle
             </clr-dg-placeholder>
 
-            <clr-dg-row *ngFor="let request of extensionRequests" [style.cursor]="'pointer'" (click)="onHandle(request)">
+            <clr-dg-row *ngFor="let request of extensionRequests()" [style.cursor]="'pointer'" (click)="onHandle(request)">
                 <clr-dg-cell>{{request.instance.id}}</clr-dg-cell>
                 <clr-dg-cell>{{request.instance.name}}</clr-dg-cell>
                 <clr-dg-cell>{{request.instance.owner.fullName}}</clr-dg-cell>

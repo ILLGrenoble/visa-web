@@ -1,16 +1,16 @@
 import {ActivatedRouteSnapshot, CanActivateFn, Router} from '@angular/router';
 import {Observable} from 'rxjs';
 import {inject} from '@angular/core';
-import {Instance} from 'app/core/graphql';
+import {Instance} from '../../graphql';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {map} from 'rxjs/operators';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
 
 export const instanceActivate: CanActivateFn = (route: ActivatedRouteSnapshot): Observable<boolean> => {
     const apollo = inject(Apollo);
     const router = inject(Router);
-    const notifierService = inject(NotifierService);
+    const toastrService = inject(ToastrService);
 
     return apollo.query<Instance>({
         query: gql`
@@ -30,7 +30,7 @@ export const instanceActivate: CanActivateFn = (route: ActivatedRouteSnapshot): 
                 return true;
             } else {
                 router.navigate(['/admin']);
-                notifierService.notify('error', 'Instance not found');
+                toastrService.error('Instance not found');
                 return false;
             }
         })

@@ -1,9 +1,10 @@
 import {Component, Inject} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 
 @Component({
     selector: 'visa-instance-url-dialog',
     templateUrl: './url.component.html',
+    imports: [MatDialogModule],
 })
 export class UrlComponent {
     public url = '';

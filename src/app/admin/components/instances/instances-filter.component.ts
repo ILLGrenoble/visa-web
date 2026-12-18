@@ -1,17 +1,21 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
 import {InstancesFilterState} from './instances-filter-state';
 import {InstancesColumnsState} from "./instances-columns-state";
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { ClrCheckboxModule } from '@clr/angular';
+import { UserSearchComponent } from '../user-search';
 
 @Component({
     selector: 'visa-admin-instances-filter',
     templateUrl: './instances-filter.component.html',
     styleUrls: ['./instances-filter.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, ClrCheckboxModule, UserSearchComponent]
 })
 export class InstancesFilterComponent implements OnInit, OnDestroy {
 
@@ -19,26 +23,14 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
 
     private _filterState: InstancesFilterState;
     private _columnsState: InstancesColumnsState;
+    private _destroy$: Subject<boolean> = new Subject<boolean>();
+    private readonly _form: FormGroup;
 
     private _onFilterState: EventEmitter<InstancesFilterState> = new EventEmitter();
 
-    private _form: FormGroup;
-
-    private _data: any;
-
-    private _destroy$: Subject<boolean> = new Subject<boolean>();
-
-    private _loading = true;
-
-    private _multiCloudEnabled = false;
-
-    public get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    public set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
-    }
+    readonly data = signal(null);
+    readonly loading = signal<boolean>(true);
+    readonly multiCloudEnabled = signal<boolean>(false);
 
     public get filterState(): InstancesFilterState {
         return this._filterState;
@@ -71,32 +63,8 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
         return this._form;
     }
 
-    public set form(value: FormGroup) {
-        this._form = value;
-    }
-
-    public get data(): any {
-        return this._data;
-    }
-
-    public set data(value: any) {
-        this._data = value;
-    }
-
-    public get loading(): boolean {
-        return this._loading;
-    }
-
-    public set loading(value: boolean) {
-        this._loading = value;
-    }
-
-    get multiCloudEnabled(): boolean {
-        return this._multiCloudEnabled;
-    }
-
     constructor(private apollo: Apollo,
-                private notifierService: NotifierService) {
+                private toastrService: ToastrService) {
         this._form = this.createForm();
     }
 
@@ -133,7 +101,6 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
         this.columnsState.image = false;
         this.columnsState.flavour = false;
         this.columnsState.devices = false;
-        this.columnsState.terminationDate = false;
         this.updateColumnsLocalStorage();
     }
 
@@ -181,15 +148,15 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
                     }
                 }
             `,
-        }).pipe(takeUntil(this.destroy$)).subscribe((result) => {
-            this.data = result.data;
-            this._multiCloudEnabled = result.data.cloudClients.length > 1;
-            this.loading = result.loading;
-            if (result.errors) {
-                this.notifierService.notify('error', 'There was an error loading the filters');
+        }).pipe(takeUntil(this._destroy$)).subscribe((result) => {
+            this.data.set(result.data);
+            this.multiCloudEnabled.set(result.data.cloudClients.length > 1);
+            this.loading.set(false);
+            if (result.error) {
+                this.toastrService.error('There was an error loading the filters');
             }
 
-            if (this.data.devicePools.length === 0) {
+            if (this.data().devicePools.length === 0) {
                 this.columnsState.devices = false;
             }
         });
@@ -197,7 +164,7 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
             this.apollo.query<any>({
                 errorPolicy: 'all',
                 query: gql`
-                       query user($id: Int!) {
+                       query user($id: String!) {
                           user(id: $id) {
                             id
                             firstName
@@ -209,7 +176,7 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
                 variables: {
                     id: this.filterState.filters.user,
                 },
-            }).pipe(takeUntil(this.destroy$)).subscribe(({data}) => {
+            }).pipe(takeUntil(this._destroy$)).subscribe(({data}) => {
                 if (data) {
                     this.form.get('user').patchValue(data.user);
                 } else {
@@ -221,8 +188,8 @@ export class InstancesFilterComponent implements OnInit, OnDestroy {
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
     private createForm(): FormGroup {

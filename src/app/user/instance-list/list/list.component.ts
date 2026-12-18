@@ -1,6 +1,8 @@
 import {Component, Input, OnInit, Output} from '@angular/core';
 import {BookingToken, Configuration, Instance} from '@core';
 import {Subject} from 'rxjs';
+import { CardComponent } from '../card';
+import { CommonModule } from '@angular/common';
 
 type InstanceAndToken = {
     instance: Instance;
@@ -11,6 +13,7 @@ type InstanceAndToken = {
     selector: 'visa-instance-list',
     templateUrl: './list.component.html',
     styleUrls: ['./list.component.scss'],
+    imports: [CommonModule, CardComponent],
 })
 export class ListComponent {
 

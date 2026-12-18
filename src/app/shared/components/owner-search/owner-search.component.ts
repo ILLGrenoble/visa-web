@@ -1,13 +1,16 @@
 import {Component, Input, OnInit} from '@angular/core';
-import {FormGroup} from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {AccountService, InstrumentService} from '@core';
 import {concat, Observable, of, Subject} from 'rxjs';
 import {debounceTime, distinctUntilChanged, switchMap, tap} from 'rxjs/operators';
-import {User} from "../../../core";
+import {User} from "@core";
+import { NgSelectModule } from '@ng-select/ng-select';
+import { AsyncPipe } from '@angular/common';
 
 @Component({
     selector: 'visa-owner-search',
     templateUrl: './owner-search.component.html',
+    imports: [NgSelectModule, AsyncPipe, ReactiveFormsModule]
 })
 export class OwnerSearchComponent implements OnInit {
 

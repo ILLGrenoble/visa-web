@@ -137,13 +137,15 @@
     padding: 0 0 10px 0;
 
     &-title {
-        font-weight: 400;
+        font-weight: 500;
         margin-top: 0;
-        font-size: 1.2em;
+        font-size: 17px;
     }
 
     &-description {
+        font-size: 14px;
         margin-top: 10px;
+        letter-spacing: normal;
         color: #4e4848;
 
         a:link, a:visited {
@@ -176,6 +178,7 @@
     }
 
     &-description {
+        font-size: 14px;
         margin-top: 10px;
         color: #4e4848;
     }

@@ -1,26 +1,50 @@
-import {Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation} from '@angular/core';
-import {NotifierService} from 'angular-notifier';
+import {Component, ElementRef, OnDestroy, OnInit, signal, ViewChild, ViewEncapsulation} from '@angular/core';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Apollo} from 'apollo-angular';
-import {InstanceDesktopSession} from 'app/core/graphql/types';
+import {InstanceDesktopSession} from '../../graphql';
 import gql from 'graphql-tag';
-import {BehaviorSubject, Observable, Subject} from 'rxjs';
+import {BehaviorSubject, fromEvent, Observable, Subject} from 'rxjs';
 import {delay, switchMap, takeUntil, tap} from 'rxjs/operators';
 import screenfull from 'screenfull';
-import {ApolloQueryResult} from '@apollo/client';
 import {Title} from '@angular/platform-browser';
+import { ComputeHeaderComponent, HeaderComponent } from '../../common';
+import {
+    InstanceThumbnailComponent,
+    StatsPanelComponent,
+    TabsModule, TimeConversionPipe,
+    TimeDurationPipe,
+} from '@shared';
+import {
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrIcon,
+    ClrSpinnerModule,
+    ClrTooltipModule,
+    displayIcon,
+    gridViewIcon,
+    mouseIcon,
+    resizeIcon,
+    viewListIcon,
+} from '@clr/angular';
+import { CommonModule, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'visa-admin-sessions',
     styleUrls: ['./sessions.component.scss'],
     templateUrl: './sessions.component.html',
     encapsulation: ViewEncapsulation.None,
+    imports: [CommonModule, HeaderComponent, FormsModule, ClrDatagridModule, ClrIcon, ClrSpinnerModule, ClrTooltipModule, InstanceThumbnailComponent, RouterLink, DatePipe, TimeDurationPipe, ComputeHeaderComponent, TabsModule, StatsPanelComponent, TimeConversionPipe],
 })
 export class SessionsComponent implements OnInit, OnDestroy {
 
     private static SELECTED_TAB_KEY = 'admin.sessions.selectedTab';
 
-    public sessions: InstanceDesktopSession[] = [];
-    public loading: boolean;
+    readonly sessions = signal<InstanceDesktopSession[]>([]);
+    readonly loading = signal<boolean>(false);
+    readonly isFullScreen = signal<boolean>(false);
+
     private _refreshEvent$: Subject<void> = new BehaviorSubject<void>(null);
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _gridContainer: ElementRef;
@@ -32,14 +56,6 @@ export class SessionsComponent implements OnInit, OnDestroy {
 
     set refreshEvent$(value: Subject<void>) {
         this._refreshEvent$ = value;
-    }
-
-    get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
     }
 
     get selectedTab(): string {
@@ -63,8 +79,9 @@ export class SessionsComponent implements OnInit, OnDestroy {
     }
 
     constructor(private apollo: Apollo,
-                private notifierService: NotifierService,
+                private toastrService: ToastrService,
                 private titleService: Title) {
+        ClarityIcons.addIcons(mouseIcon, displayIcon, gridViewIcon, viewListIcon, resizeIcon)
     }
 
     public handleRefresh(): void {
@@ -78,27 +95,34 @@ export class SessionsComponent implements OnInit, OnDestroy {
 
         this.refreshEvent$
             .pipe(
-                takeUntil(this.destroy$),
-                tap(() => this.loading = true),
-                delay(1000),
+                takeUntil(this._destroy$),
+                tap(() => this.loading.set(true)),
                 switchMap(() => this.fetch()),
             )
-            .subscribe(({data, loading, errors}) => {
-                if (errors) {
-                    this.notifierService.notify('error', `There was an error loading the sessions`);
+            .subscribe(({data, error}) => {
+                if (error) {
+                    this.toastrService.error(`There was an error loading the sessions`);
                 }
-                this.sessions = data.sessions.data;
-                this.sessions.forEach(session => {
+                const sessions = data.sessions.data;
+
+                sessions.forEach(session => {
                     session['clientNetworkData'] = this.clientNetworkData(session);
                     session['instanceNetworkData'] = this.instanceNetworkData(session);
                 })
-                this.loading = loading;
+                this.sessions.set(sessions);
+                this.loading.set(false);
             });
+
+        fromEvent(screenfull, 'change').pipe(
+               takeUntil(this._destroy$)
+            ).subscribe(() => {
+                this.isFullScreen.set(screenfull.isFullscreen)
+        });
     }
 
     public ngOnDestroy(): void {
-        this.destroy$.next(true);
-        this.destroy$.unsubscribe();
+        this._destroy$.next(true);
+        this._destroy$.unsubscribe();
     }
 
     public isInteractiveSession(instanceDesktopSession: InstanceDesktopSession): boolean {
@@ -117,10 +141,6 @@ export class SessionsComponent implements OnInit, OnDestroy {
         screenfull.request(containerElement);
     }
 
-    public isFullScreen(): boolean {
-        return screenfull.isFullscreen;
-    }
-
     public clientNetworkData(instanceDesktopSession: InstanceDesktopSession): number[] {
         return instanceDesktopSession.rttSamples.map(sample => sample.clientMeanRttMs);
     }
@@ -133,7 +153,7 @@ export class SessionsComponent implements OnInit, OnDestroy {
         return times.reduce((max: number, val: number) => (max == null || (val != null && val > max)) ? val : max, null);
     }
 
-    private fetch(): Observable<ApolloQueryResult<any>> {
+    private fetch(): Observable<Apollo.QueryResult<any>> {
         return this.apollo
             .query<any>({
                 query: gql`

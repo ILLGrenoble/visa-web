@@ -74,12 +74,12 @@
                     </clr-control-helper>
                 </clr-select-container>
 
-                <clr-input-container class="device-pool-total-units">
+                <clr-number-input-container class="device-pool-total-units">
                     <label for="totalUnits">Total Units</label>
-                    <input type="number" clrInput id="totalUnits" formControlName="totalUnits" [placeholder]="selectedResourceClass != null ? selectedResourceClass.placeholder : ''" class="form-control"/>
+                    <input clrNumberInput type="number" id="totalUnits" formControlName="totalUnits" [placeholder]="selectedResourceClass != null ? selectedResourceClass.placeholder : ''" class="form-control"/>
                     <clr-control-helper *ngIf="selectedResourceClass == null">Please enter the total number of units available</clr-control-helper>
                     <clr-control-helper *ngIf="selectedResourceClass != null">Leave this blank if you'd like VISA to manage the available devices</clr-control-helper>
-                </clr-input-container>
+                </clr-number-input-container>
 
             </form>
         </ng-container>

@@ -1,7 +1,7 @@
 <visa-admin-header></visa-admin-header>
 <visa-booking-admin-header></visa-booking-admin-header>
 
-<div class="booking-settings-spinner-outer" [hidden]="!loading">
+<div class="booking-settings-spinner-outer" [hidden]="!loading()">
     <div class="booking-settings-spinner">
         <clr-spinner></clr-spinner>
     </div>
@@ -14,19 +14,19 @@
         <p>Would you like to save them before changing cloud provider?</p>
     </div>
     <div class="modal-footer">
-        <button type="button" (click)="continueWithoutSaveOnCloudClientChange()" class="btn btn-outline-warning">Continue without saving</button>
+        <button type="button" (click)="continueWithoutSaveOnCloudClientChange()" class="btn btn-outline-danger">Continue without saving</button>
         <button type="button" (click)="saveOnCloudClientChange()" class="btn btn-primary">Save</button>
     </div>
 </clr-modal>
 
-<div [hidden]="loading" class="admin-container">
+<div [hidden]="loading()" class="admin-container">
     <div class="admin-container--main">
         <h3>Booking Settings</h3>
 
         <div *ngIf="multiCloudEnabled" class="booking-settings-section">
             <clr-select-container style="margin-bottom: 16px; margin-top: 8px;">
                 <label for="cloud" class="clr-control-label clr-col-12 clr-col-md-2">Cloud Provider</label>
-                <select clrSelect id="cloud" [compareWith]="compareCloudClient" [(ngModel)]="selectedCloudClient" (change)="onCloudChange($event)">
+                <select clrSelect id="cloud" [compareWith]="compareCloudClient" [(ngModel)]="selectedCloudClient" (change)="onCloudChange()">
                     <option *ngFor="let cloudClient of cloudClients" [ngValue]="cloudClient">{{cloudClient? cloudClient.name + ' cloud provider' : ''}}</option>
                 </select>
             </clr-select-container>
@@ -42,10 +42,12 @@
                     The following settings provide global configuration of the booking system in VISA
                 </div>
 
-                <clr-input-container>
+                <clr-toggle-container clrInline>
                     <label for="enabled">Enabled</label>
-                    <input type="checkbox" clrInput clrToggle id="enabled" formControlName="enabled"/>
-                </clr-input-container>
+                    <clr-toggle-wrapper>
+                        <input type="checkbox" clrToggle id="enabled" formControlName="enabled"/>
+                    </clr-toggle-wrapper>
+                </clr-toggle-container>
 
                 <div *ngIf="bookingEnabled">
 
@@ -79,17 +81,17 @@
                         <clr-control-helper>Specify flavours that can be reserved (all flavours available for reservation if none selected here)</clr-control-helper>
                     </clr-combobox-container>
 
-                    <clr-input-container>
+                    <clr-number-input-container>
                         <label for="maxInstancesPerReservation">Maximum number of instances that can be reserved</label>
-                        <input type="number" clrInput id="maxInstancesPerReservation" formControlName="maxInstancesPerReservation" class="form-control"/>
+                        <input type="number" clrNumberInput id="maxInstancesPerReservation" formControlName="maxInstancesPerReservation" class="form-control"/>
                         <clr-control-helper>You can specify many instances users can reserve in each booking (limited only by available resources if no value entered)</clr-control-helper>
-                    </clr-input-container>
+                    </clr-number-input-container>
 
-                    <clr-input-container>
+                    <clr-number-input-container>
                         <label for="maxDaysReservation">Maximum reservation period in days</label>
-                        <input type="number" clrInput id="maxDaysReservation" formControlName="maxDaysReservation" class="form-control"/>
+                        <input type="number" clrNumberInput id="maxDaysReservation" formControlName="maxDaysReservation" class="form-control"/>
                         <clr-control-helper>You can specify a maximum number of days that a resource can be reserved for (unlimited if no value entered)</clr-control-helper>
-                    </clr-input-container>
+                    </clr-number-input-container>
 
 
                 </div>
@@ -114,10 +116,12 @@
                                     <div class="value">{{ roleControl.get('role')?.value?.name }}</div>
                                 </div>
 
-                                <clr-input-container class="vertical-label">
+                                <clr-toggle-container class="vertical-label">
                                     <label [for]="'autoAccept-'+i">Automatically accept requests</label>
-                                    <input type="checkbox" clrInput clrToggle [id]="'autoAccept-'+i" formControlName="autoAccept"/>
-                                </clr-input-container>
+                                    <clr-toggle-wrapper>
+                                        <input type="checkbox"  clrToggle [id]="'autoAccept-'+i" formControlName="autoAccept"/>
+                                    </clr-toggle-wrapper>
+                                </clr-toggle-container>
                             </div>
                         </ng-container>
 
@@ -156,7 +160,7 @@
                                 </clr-select-container>
 
                                 <div formArrayName="roles">
-                                    <ng-container *ngFor="let roleControl of flavourControl.get('roles').controls; let j = index">
+                                    <ng-container *ngFor="let roleControl of flavourControl.get('roles')['controls']; let j = index">
                                         <div [formGroupName]="j">
                                             <div class="booking-settings-flavours">
                                                 <clr-select-container class="vertical-label">
@@ -174,20 +178,20 @@
                                                     </clr-control-error>
                                                 </clr-select-container>
 
-                                                <clr-input-container class="vertical-label">
+                                                <clr-number-input-container class="vertical-label">
                                                     <label [for]="'flavourMaxInstances-'+i+'-'+j">Maximum number of instances</label>
-                                                    <input [id]="'flavourMaxInstances-'+i+'-'+j" clrInput formControlName="maxInstancesPerReservation" />
+                                                    <input type="number" clrNumberInput [id]="'flavourMaxInstances-'+i+'-'+j" formControlName="maxInstancesPerReservation" />
                                                     <clr-control-helper>Leave empty to use general settings value</clr-control-helper>
-                                                </clr-input-container>
+                                                </clr-number-input-container>
 
-                                                <clr-input-container class="vertical-label">
+                                                <clr-number-input-container class="vertical-label">
                                                     <label [for]="'flavourMaxDaysReservation-'+i+'-'+j">Maximum reservation period in days</label>
-                                                    <input [id]="'flavourMaxDaysReservation-'+i+'-'+j" clrInput formControlName="maxDaysReservation" />
+                                                    <input type="number" clrNumberInput [id]="'flavourMaxDaysReservation-'+i+'-'+j" formControlName="maxDaysReservation" />
                                                     <clr-control-helper>Leave empty to use general settings value</clr-control-helper>
-                                                </clr-input-container>
+                                                </clr-number-input-container>
 
                                                 <div class="booking-settings-delete-role-button">
-                                                    <button (click)="deleteRoleSettings(flavourControl, i, j)" class="btn btn-sm btn-warning-outline">Delete</button>
+                                                    <button (click)="deleteRoleSettings(flavourControl, i, j)" class="btn btn-sm btn-danger-outline">Delete</button>
                                                 </div>
                                             </div>
                                         </div>

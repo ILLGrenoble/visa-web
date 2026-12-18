@@ -2,6 +2,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ConfigService, Configuration} from '@core';
 import {EMPTY, from, Observable, Subject, timer} from 'rxjs';
 import {catchError, delay, distinctUntilChanged, map, retryWhen, share, switchMap, takeUntil} from 'rxjs/operators';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
     selector: 'visa-main',
@@ -10,6 +11,7 @@ import {catchError, delay, distinctUntilChanged, map, retryWhen, share, switchMa
             <router-outlet></router-outlet>
         </div>
     `,
+    imports: [RouterOutlet]
 })
 export class AppComponent implements OnInit, OnDestroy {
 

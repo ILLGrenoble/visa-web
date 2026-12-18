@@ -1,6 +1,6 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
-import {InstanceDeviceAllocation} from "../../../core/graphql";
+import {InstanceDeviceAllocation} from "../../graphql";
 
 @Pipe({name: 'instanceDeviceAllocation'})
 export class InstanceDeviceAllocationPipe implements PipeTransform {

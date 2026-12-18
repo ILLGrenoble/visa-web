@@ -5,13 +5,12 @@
         </h3>
     </div>
     <div class="admin-box-body">
-        <highcharts-chart [options]="options"
-                          [Highcharts]="highcharts"
+        <highcharts-chart [options]="options()"
                           class="admin-box-chart"
-                          *ngIf="!loading">
+                          *ngIf="!loading()">
 
         </highcharts-chart>
-        <div class="admin-box-blankslate" *ngIf="loading">
+        <div class="admin-box-blankslate" *ngIf="loading()">
             <div class="title">
                 <h3>Loading cloud provider distribution....</h3>
             </div>

@@ -1,5 +1,5 @@
-import {Component, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
-import {MatDialog, MatDialogRef} from '@angular/material/dialog';
+import {Component, OnDestroy, OnInit, signal, ViewEncapsulation} from '@angular/core';
+import {MatDialog} from '@angular/material/dialog';
 import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {
@@ -18,12 +18,12 @@ import {
     WebXVirtualDesktopManager,
     ClipboardService,
     ToolbarSelectOption,
+    VdiModule,
 } from '@vdi';
-import {NotifierService} from 'angular-notifier';
-import {Hotkey, HotkeysService} from 'angular2-hotkeys';
-import * as md5 from 'blueimp-md5';
+import {ToastrService} from '@openng/ngx-toastr';
+import md5 from 'blueimp-md5';
 import * as FileSaver from 'file-saver';
-import {BehaviorSubject, combineLatest, interval, Observable, Subject, Subscription, throwError, timer, debounceTime, fromEvent} from 'rxjs';
+import {BehaviorSubject, combineLatest, interval, Observable, Subject, Subscription, throwError, timer, debounceTime} from 'rxjs';
 import {catchError, filter, finalize, map, scan, share, startWith, takeUntil, timeInterval} from 'rxjs/operators';
 import {AccessRequestComponent} from './access-request';
 import {ClipboardComponent} from './clipboard';
@@ -35,6 +35,26 @@ import {UrlComponent} from './url';
 import {FileManagerComponent} from "./file-manager";
 import {environment} from 'environments/environment';
 import {InstanceDisplayHelper} from "../instance-new";
+import {
+    ClarityIcons,
+    clipboardIcon,
+    ClrIcon,
+    disconnectIcon,
+    displayIcon,
+    errorStandardIcon,
+    folderIcon,
+    infoStandardIcon,
+    keyboardIcon,
+    popOutIcon,
+    printerIcon,
+    resizeIcon,
+    shrinkIcon,
+    windowRestoreIcon,
+} from '@clr/angular';
+import { AsyncPipe, CommonModule } from '@angular/common';
+import { TimeDurationPipe } from '@shared';
+import { PrinterComponent } from './printer';
+import { VdiStats } from './vdi-stats.model';
 
 type ScreenResolutionOption = { width?: number; height?: number; auto?: boolean; }
 type KeyboardLayoutOption = { layout: string; name: string; };
@@ -43,17 +63,18 @@ type KeyboardLayoutOption = { layout: string; name: string; };
     encapsulation: ViewEncapsulation.None,
     templateUrl: './instance.component.html',
     styleUrls: ['./instance.component.scss'],
+    imports: [CommonModule, ClrIcon, AsyncPipe, TimeDurationPipe, PrinterComponent, VdiModule]
 })
 export class InstanceComponent implements OnInit, OnDestroy {
     private static SCREEN_AUTORESIZING_DISABLED = 'user.instance.desktop.autoResizingDisabled';
 
     private _helper: InstanceDisplayHelper = new InstanceDisplayHelper();
 
-    public manager: VirtualDesktopManager;
+    private _manager: VirtualDesktopManager;
     public instance: Instance;
     private _publicAccessToken: string;
 
-    public error: string = null;
+    readonly error = signal<string>(null);
 
     public user: User;
 
@@ -62,29 +83,11 @@ export class InstanceComponent implements OnInit, OnDestroy {
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _gatewayEventSubscriber: GatewayEventSubscriber;
 
-    public stats$;
-
     public screenSizeOptions: ToolbarSelectOption<ScreenResolutionOption>[];
     public keyboardLayoutOptions: ToolbarSelectOption<string>[];
     private _keyboardLayouts: KeyboardLayoutOption[];
     private _screenResizingEnabled: boolean;
     private _autoScreenResize: boolean;
-
-    /**
-     * Hot keys
-     */
-    private hotkeys: Hotkey[] = [];
-
-    /**
-     * Update the stats for the connection every 1 second
-     */
-    private statsInterval$;
-
-
-    /**
-     * Subscription for the remote desktop state
-     */
-    private state$;
 
     public ownerNotConnected = false;
     public accessPending = false;
@@ -93,50 +96,47 @@ export class InstanceComponent implements OnInit, OnDestroy {
 
     private thumbnailChecksum: string = null;
 
-    private thumbnailInterval$: Subscription;
-    private _timeElapsed$: BehaviorSubject<number> = new BehaviorSubject<number>(0);
-    private _totalDataReceived$: BehaviorSubject<number> = new BehaviorSubject<number>(0);
-    private _dataReceivedRate$: BehaviorSubject<number> = new BehaviorSubject<number>(0);
-    private dataReceivedMessages$: Subscription;
-    private clipboard$: Subscription;
+    private _thumbnailInterval$: Subscription;
+    private _vdiStats$: BehaviorSubject<VdiStats> = new BehaviorSubject<VdiStats>(new VdiStats({}));
     private _clipboardService: ClipboardService = new ClipboardService();
-    private _onScreenInfo$: Subscription;
-    private _viewportResize$: Subscription
-    private _remoteDesktopResize$: Subscription
-    private _remoteDesktopKeyboardLayout$: Subscription
     private _currentScreenSize: {width: number, height: number} = {width: 0, height: 0};
 
-    get timeElapsed$(): BehaviorSubject<number> {
-        return this._timeElapsed$;
-    }
+    // Manager subscriptions
+    private _managerState$: Subscription;
+    private _managerDataReceivedMessages$: Subscription;
+    private _managerClipboard$: Subscription;
+    private _managerOnScreenInfo$: Subscription;
+    private _managerViewportResize$: Subscription
+    private _managerRemoteDesktopResize$: Subscription
+    private _managerRemoteDesktopKeyboardLayout$: Subscription
+    private _managerIsFullScreen$: Subscription
 
-    get totalDataReceived$(): BehaviorSubject<number> {
-        return this._totalDataReceived$;
-    }
-
-    get dataReceivedRate$(): BehaviorSubject<number> {
-        return this._dataReceivedRate$;
+    get vdiStats$(): BehaviorSubject<VdiStats> {
+        return this._vdiStats$;
     }
 
     get isAutoResizing(): boolean {
-        return this._viewportResize$ != null;
+        return this._managerViewportResize$ != null;
     }
+
+    readonly manager = signal<VirtualDesktopManager>(null);
+    readonly managerIsConnected = signal<boolean>(false);
+    readonly managerIsFullScreen = signal<boolean>(false);
 
     constructor(private route: ActivatedRoute,
                 private router: Router,
                 private accountService: AccountService,
                 private dialog: MatDialog,
-                private hotkeysService: HotkeysService,
                 private titleService: Title,
-                private notifierService: NotifierService,
+                private toastr: ToastrService,
                 private analyticsService: AnalyticsService,
                 private store: Store<ApplicationState>,
                 private configurationService: ConfigService,
                 private eventsGateway: EventsGateway) {
+        ClarityIcons.addIcons(errorStandardIcon, printerIcon, clipboardIcon, keyboardIcon, folderIcon, infoStandardIcon, shrinkIcon, resizeIcon, displayIcon, popOutIcon, windowRestoreIcon, disconnectIcon)
     }
 
     public ngOnInit(): void {
-        this.createAndBindHotkeys();
         const instanceId = this.route.snapshot.paramMap.get('id');
         const accessToken = this.route.snapshot.queryParamMap.get('access_token');
 
@@ -153,10 +153,10 @@ export class InstanceComponent implements OnInit, OnDestroy {
             },
             error: (error) => {
                 if (error.status === 404) {
-                    this.error = 'The requested instance does not exist';
+                    this.error.set('The requested instance does not exist');
 
                 } else {
-                    this.error = 'Failed to connect to the instance';
+                    this.error.set('Failed to connect to the instance');
                 }
             }
         });
@@ -178,11 +178,10 @@ export class InstanceComponent implements OnInit, OnDestroy {
         this.closeAllDialogs();
         this.unbindEventGatewayListeners();
         this.unbindManagerHandlers();
-        this.unbindHotkeys();
         this.unbindWindowListeners();
-        if (this.manager) {
-            this.manager.disconnect();
-            this.manager = null;
+        if (this._manager) {
+            this._manager.disconnect();
+            this.unsetManager();
         }
 
         this._destroy$.next(true);
@@ -203,7 +202,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
      */
     public handleConnect(): void {
         this.ownerNotConnected = false;
-        this.error = null;
+        this.error.set(null);
         this.accessPending = false;
         this.accessRevoked = false;
 
@@ -211,7 +210,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
         this.createAuthenticationTicket(this._publicAccessToken).subscribe(token => {
             if (this.createManager(token)) {
                 this.bindManagerHandlers();
-                this.manager.connect();
+                this._manager.connect();
             }
         });
     }
@@ -255,30 +254,30 @@ export class InstanceComponent implements OnInit, OnDestroy {
      * Enter into full screen mode
      */
     public toggleScaledMode(): void {
-        if (this.manager.getScaleMode() === ScaleMode.Scaled) {
-            // this.manager.setScaleMode(ScaleMode.Unscaled);
-            this.manager.setScaleMode(ScaleMode.Optimal);
-            // } else if (this.manager.getScaleMode() === ScaleMode.Unscaled) {
-            //     this.manager.setScaleMode(ScaleMode.Optimal);
-        } else if (this.manager.getScaleMode() === ScaleMode.Optimal) {
-            this.manager.setScaleMode(ScaleMode.Scaled);
+        if (this._manager.getScaleMode() === ScaleMode.Scaled) {
+            // this._manager.setScaleMode(ScaleMode.Unscaled);
+            this._manager.setScaleMode(ScaleMode.Optimal);
+            // } else if (this._manager.getScaleMode() === ScaleMode.Unscaled) {
+            //     this._manager.setScaleMode(ScaleMode.Optimal);
+        } else if (this._manager.getScaleMode() === ScaleMode.Optimal) {
+            this._manager.setScaleMode(ScaleMode.Scaled);
         }
     }
 
     public isDisplayScaled(): boolean {
-        return this.manager.getScaleMode() === ScaleMode.Scaled;
+        return this._manager.getScaleMode() === ScaleMode.Scaled;
     }
 
     public isDisplayUnscaled(): boolean {
-        return this.manager.getScaleMode() === ScaleMode.Unscaled;
+        return this._manager.getScaleMode() === ScaleMode.Unscaled;
     }
 
     public isDisplayOptimal(): boolean {
-        return this.manager.getScaleMode() === ScaleMode.Optimal;
+        return this._manager.getScaleMode() === ScaleMode.Optimal;
     }
 
     public isFilesAvailable(): boolean {
-        return this.instance?.membership.role === 'OWNER' && this.manager.isConnected() && this.instance?.hasProtocolWithName('VISA_FS');
+        return this.instance?.membership.role === 'OWNER' && this._manager.isConnected() && this.instance?.hasProtocolWithName('VISA_FS');
     }
 
     public isPrinterAvailable(): boolean {
@@ -286,45 +285,46 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
 
     public isScreenResizingAvailable(): boolean {
-        return this.instance?.membership.role === 'OWNER' && this.manager?.isScreenResizingAvailable() && this._screenResizingEnabled;
+        return this.instance?.membership.role === 'OWNER' && this._manager?.isScreenResizingAvailable() && this._screenResizingEnabled;
     }
 
     public onScreenResizeSelected(value: ScreenResolutionOption): void {
         localStorage.setItem(InstanceComponent.SCREEN_AUTORESIZING_DISABLED, value.auto ? 'false' : 'true');
-        if (value.auto && this._viewportResize$ == null) {
-            this.manager.setScaleMode(ScaleMode.Scaled);
+        if (value.auto && this._managerViewportResize$ == null) {
+            this._manager.setScaleMode(ScaleMode.Scaled);
 
-            const screenSize = this.manager.viewportSize$.getValue();
+            const screenSize = this._manager.viewportSize$.getValue();
             if (screenSize) {
-                this.manager.resizeScreen(screenSize);
+                this._manager.resizeScreen(screenSize);
             }
 
-            this._viewportResize$ = this.manager.viewportSize$.pipe(
+            this._managerViewportResize$ = this._manager.viewportSize$.pipe(
+                filter(screenSize => !!screenSize),
                 takeUntil(this._destroy$),
                 debounceTime(400)
             ).subscribe((screenSize) => {
-                if (this.manager != null && this.manager.isConnected()) {
-                    this.manager.resizeScreen(screenSize);
+                if (this._manager != null && this._manager.isConnected()) {
+                    this._manager.resizeScreen(screenSize);
                 }
             });
 
-        } else if (!value.auto && this._viewportResize$ != null) {
-            this._viewportResize$.unsubscribe();
-            this._viewportResize$ = null;
+        } else if (!value.auto && this._managerViewportResize$ != null) {
+            this._managerViewportResize$.unsubscribe();
+            this._managerViewportResize$ = null;
         }
 
-        if (this.manager != null && !value.auto) {
-            this.manager.resizeScreen({width: value.width, height: value.height});
+        if (this._manager != null && !value.auto) {
+            this._manager.resizeScreen({width: value.width, height: value.height});
         }
     }
 
     public isKeyboardChangingAvailable(): boolean {
-        return this.instance?.membership.role === 'OWNER' && this.manager?.isKeyboardChangingAvailable()
+        return this.instance?.membership.role === 'OWNER' && this._manager?.isKeyboardChangingAvailable()
     }
 
     public onKeyboardLayoutSelected(keyboardLayout: string): void {
-        if (this.manager != null) {
-            this.manager.setKeyboardLayout(keyboardLayout);
+        if (this._manager != null) {
+            this._manager.setKeyboardLayout(keyboardLayout);
         }
     }
 
@@ -332,25 +332,35 @@ export class InstanceComponent implements OnInit, OnDestroy {
      * Enter into full screen mode
      */
     public handleEnterFullScreen(): void {
-        this.manager.setFullScreen(true);
+        this._manager.setFullScreen(true);
     }
 
     /**
      * Exit out of full screen mode
      */
     public handleExitFullScreen(): void {
-        this.manager.setFullScreen(false);
+        this._manager.setFullScreen(false);
     }
 
     /**
      * Generate a screenshot of the remote desktop and download to the client
      */
     private createScreenshot(): void {
-        this.manager.createScreenshot('image/jpeg', 0.9).then((blob) => {
+        this._manager.createScreenshot('image/jpeg', 0.9).then((blob) => {
             if (blob) {
                 FileSaver.saveAs(blob, `screenshot.jpg`);
             }
         });
+    }
+
+    private setManager(manager: VirtualDesktopManager): void {
+        this._manager = manager;
+        this.manager.set(manager);
+    }
+
+    private unsetManager(): void {
+        this._manager = null;
+        this.manager.set(null);
     }
 
     private setInstance(instance: Instance): void {
@@ -364,8 +374,8 @@ export class InstanceComponent implements OnInit, OnDestroy {
      * If the manager does not exist, create it.
      */
     private createManager(token: string): boolean {
-        if (this.manager) {
-            if (this.manager.isConnected()) {
+        if (this._manager) {
+            if (this._manager.isConnected()) {
                 return false;
             } else {
                 this.unbindManagerHandlers();
@@ -375,11 +385,11 @@ export class InstanceComponent implements OnInit, OnDestroy {
         // Open VDI tunnel for different protocols
         if (this.instance.vdiProtocol?.name === 'WEBX') {
             const tunnel = this.accountService.createWebXRemoteDesktopTunnel(token, this.eventsGateway.clientId);
-            this.manager = new WebXVirtualDesktopManager(tunnel);
+            this.setManager(new WebXVirtualDesktopManager(tunnel));
 
         } else {
             const tunnel = this.accountService.createGuacamoleRemoteDesktopTunnel(token, this.eventsGateway.clientId);
-            this.manager = new GuacamoleVirtualDesktopManager(tunnel);
+            this.setManager(new GuacamoleVirtualDesktopManager(tunnel));
         }
         return true;
     }
@@ -394,10 +404,10 @@ export class InstanceComponent implements OnInit, OnDestroy {
             filter((ticket: string) => ticket !== null),
             catchError(error => {
                 if (error.status === 401) {
-                    this.error = 'Failed to connect: the instance owner has not connected';
+                    this.error.set('Failed to connect: the instance owner has not connected');
 
                 } else {
-                    this.error = 'Failed to connect to the instance';
+                    this.error.set('Failed to connect to the instance');
                 }
                 return throwError(error);
             })
@@ -415,39 +425,48 @@ export class InstanceComponent implements OnInit, OnDestroy {
         this.bindWindowListeners();
         this.bindScreenResizeHandler();
         this.bindKeyboardLayoutHandler()
+        this.bindIsScreenFullHandler()
     }
 
     /**
      * Unbind all of the manager handlers
      */
     private unbindManagerHandlers(): void {
-        if (this.statsInterval$) {
-            this.statsInterval$.unsubscribe();
+        if (this._managerDataReceivedMessages$) {
+            this._managerDataReceivedMessages$.unsubscribe();
+            this._managerDataReceivedMessages$ = null;
         }
-        if (this.dataReceivedMessages$) {
-            this.dataReceivedMessages$.unsubscribe();
+        if (this._managerState$) {
+            this._managerState$.unsubscribe();
+            this._managerState$ = null;
         }
-        if (this.state$) {
-            this.state$.unsubscribe();
+        if (this._thumbnailInterval$) {
+            this._thumbnailInterval$.unsubscribe();
+            this._thumbnailInterval$ = null;
         }
-        if (this.thumbnailInterval$) {
-            this.thumbnailInterval$.unsubscribe();
+        if (this._managerClipboard$) {
+            this._managerClipboard$.unsubscribe();
+            this._managerClipboard$ = null;
         }
-        if (this.clipboard$) {
-            this.clipboard$.unsubscribe();
+        if (this._managerOnScreenInfo$) {
+            this._managerOnScreenInfo$.unsubscribe();
+            this._managerOnScreenInfo$ = null
         }
-        if (this._onScreenInfo$) {
-            this._onScreenInfo$.unsubscribe();
+        if (this._managerViewportResize$) {
+            this._managerViewportResize$.unsubscribe();
+            this._managerViewportResize$ = null;
         }
-        if (this._viewportResize$) {
-            this._viewportResize$.unsubscribe();
-            this._viewportResize$ = null;
+        if (this._managerRemoteDesktopResize$) {
+            this._managerRemoteDesktopResize$.unsubscribe();
+            this._managerRemoteDesktopResize$ = null;
         }
-        if (this._remoteDesktopResize$) {
-            this._remoteDesktopResize$.unsubscribe();
+        if (this._managerRemoteDesktopKeyboardLayout$) {
+            this._managerRemoteDesktopKeyboardLayout$.unsubscribe();
+            this._managerRemoteDesktopKeyboardLayout$ = null;
         }
-        if (this._remoteDesktopKeyboardLayout$) {
-            this._remoteDesktopKeyboardLayout$.unsubscribe();
+        if (this._managerIsFullScreen$) {
+            this._managerIsFullScreen$.unsubscribe();
+            this._managerIsFullScreen$ = null;
         }
         this._clipboardService.stop();
     }
@@ -456,20 +475,21 @@ export class InstanceComponent implements OnInit, OnDestroy {
      * If the state is disconnected, unbind all of the manager handles and close any relevant open dialogs
      */
     private handleState(): void {
-        this.state$ = this.manager.onStateChange.subscribe((state) => {
-            if (state === 'DISCONNECTED') {
+        this._managerState$ = this._manager.onStateChange.subscribe((state) => {
+            this.managerIsConnected.set(state == VirtualDesktopManager.STATE.CONNECTED);
+            if (state === VirtualDesktopManager.STATE.DISCONNECTED) {
                 this.removeDialog('keyboard-dialog');
                 this.removeDialog('clipboard-dialog');
 
                 this.unbindManagerHandlers();
 
-            } else if (state === 'CONNECTED') {
+            } else if (state === VirtualDesktopManager.STATE.CONNECTED) {
                 this.accessPending = false;
-                this._clipboardService.start(this.manager);
+                this._clipboardService.start(this._manager);
             }
         });
 
-        this._onScreenInfo$ = this.manager.onScreenInfo.pipe(
+        this._managerOnScreenInfo$ = this._manager.onScreenInfo.pipe(
             takeUntil(this._destroy$),
             filter(value => !!value),
         ).subscribe(({screenSize, keyboardLayout}) => {
@@ -530,13 +550,13 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
 
     private handleThumbnailGeneration() {
-        if (!this.thumbnailInterval$ && this.instance.membership.isRole('OWNER', 'SUPPORT')) {
+        if (!this._thumbnailInterval$ && this.instance.membership.isRole('OWNER', 'SUPPORT')) {
             // take a screenshot every minute
-            this.thumbnailInterval$ = timer(10000, 60000).subscribe(() => {
-                if (this.manager.isConnected()) {
+            this._thumbnailInterval$ = timer(10000, 60000).subscribe(() => {
+                if (this._manager && this._manager.isConnected()) {
                     const {width, height} = this._currentScreenSize;
                     const thumbnailWidth = 320;
-                    this.manager.createThumbnail(thumbnailWidth, (height / width) * thumbnailWidth)
+                    this._manager.createThumbnail(thumbnailWidth, (height / width) * thumbnailWidth)
                         .then((blob) => {
                             if (blob) {
                                 this.createChecksumForThumbnail(blob).then((checksum) => {
@@ -557,7 +577,6 @@ export class InstanceComponent implements OnInit, OnDestroy {
 
     private handleWindowFocus(event: FocusEvent): void {
         if (event.target === window) {
-            this.readAsyncClipboard();
         }
     }
 
@@ -570,7 +589,6 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
 
     private handleClipboardData(): void {
-        this.readAsyncClipboard();
         this.configurationService.configuration$()
             .pipe(takeUntil(this._destroy$))
             .subscribe((configuration) => {
@@ -605,7 +623,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
                     return null;
                 };
 
-                this.clipboard$ = this.manager.onRemoteClipboardData.pipe(
+                this._managerClipboard$ = this._manager.onRemoteClipboardData.pipe(
                     filter(data => data.event === 'received'),
                     map(data => data.content)
                 ).subscribe(data => {
@@ -634,13 +652,14 @@ export class InstanceComponent implements OnInit, OnDestroy {
         const dialog = this.dialog.open(UrlComponent, {
             height: 'auto',
             width: '600px',
+            maxWidth: 'none',
             data: {
                 url
             },
         });
         dialog.afterClosed()
             .pipe(
-                finalize(() => this.manager.setFocused(true)),
+                finalize(() => this._manager.setFocused(true)),
                 filter(confirm => confirm === true)
             )
             .subscribe(() => window.open(url));
@@ -652,14 +671,14 @@ export class InstanceComponent implements OnInit, OnDestroy {
     private handleTunnelInstructionMessages(): void {
         let messages: {size: number, time: number}[] = [];
 
-        this.dataReceivedMessages$ = combineLatest([
-            this.manager.onDataReceived
+        this._managerDataReceivedMessages$ = combineLatest([
+            this._manager.onDataReceived
                 .pipe(
                     share(),
                     filter(data => data != null),
                     map(data => data.length),
                     scan((ms, total) => {
-                        if (this.manager.isConnected()) {
+                        if (this._manager.isConnected()) {
                             messages.push({size: total, time: Date.now()});
                             return total + ms;
                         } else {
@@ -674,7 +693,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
                     timeInterval(),
                     map((x) => x.interval),
                     scan((ms, total) => {
-                        if (this.manager.isConnected()) {
+                        if (this._manager.isConnected()) {
                             return total + ms;
                         }
                         return 0;
@@ -685,23 +704,21 @@ export class InstanceComponent implements OnInit, OnDestroy {
                 const now = Date.now();
                 messages = messages.filter(message => now - message.time <= 1000);
                 const bytesPerSecond = messages.map(message => message.size).reduce((a, b) => a + b, 0);
-                this.totalDataReceived$.next(dataReceived);
-                this.dataReceivedRate$.next(bytesPerSecond);
-                this.timeElapsed$.next(timeElapsed);
+                this._vdiStats$.next(new VdiStats({timeElapsed, totalDataReceived: dataReceived, dataReceivedRate: bytesPerSecond}));
             });
     }
 
     private bindScreenResizeHandler(): void {
-        this._remoteDesktopResize$ = this.manager.onScreenResized.pipe(
+        this._managerRemoteDesktopResize$ = this._manager.onScreenResized.pipe(
             takeUntil(this._destroy$),
             filter(data => !!data),
         ).subscribe(remoteDesktopResolution => {
-            const viewportSize = this.manager.viewportSize$.getValue();
+            const viewportSize = this._manager.viewportSize$.getValue();
             if (remoteDesktopResolution.width != viewportSize.width || remoteDesktopResolution.height != viewportSize.height) {
                 // Stop auto-resizing if resize event came from somewhere else
-                if (this._viewportResize$ != null) {
-                    this._viewportResize$.unsubscribe();
-                    this._viewportResize$ = null;
+                if (this._managerViewportResize$ != null) {
+                    this._managerViewportResize$.unsubscribe();
+                    this._managerViewportResize$ = null;
                 }
 
                 // Rebuild screen resizing options
@@ -712,11 +729,19 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
 
     private bindKeyboardLayoutHandler(): void {
-        this._remoteDesktopKeyboardLayout$ = this.manager.onKeyboardLayoutChanged.pipe(
+        this._managerRemoteDesktopKeyboardLayout$ = this._manager.onKeyboardLayoutChanged.pipe(
             takeUntil(this._destroy$),
             filter(data => !!data),
         ).subscribe(keyboardLayout => {
             this.buildKeyboardLayoutOptions(keyboardLayout);
+        });
+    }
+
+    private bindIsScreenFullHandler(): void {
+        this._managerIsFullScreen$ = this._manager.onFullScreen.pipe(
+            takeUntil(this._destroy$),
+        ).subscribe(fullScreen => {
+            this.managerIsFullScreen.set(fullScreen);
         });
     }
 
@@ -726,12 +751,12 @@ export class InstanceComponent implements OnInit, OnDestroy {
                 this.users$.next(users);
             })
             .on('vdi:user_connected', ({user}) => {
-                this.notifierService.notify('success', `${user.fullName} has connected to the instance`);
+                this.toastr.success(`${user.fullName} has connected to the instance`);
             })
             .on('vdi:user_disconnected', (data) => {
                 if (data) {
                     const {user} = data;
-                    this.notifierService.notify('success', `${user.fullName} has disconnected from the instance`);
+                    this.toastr.success(`${user.fullName} has disconnected from the instance`);
                 }
             })
             .on('vdi:owner_away', () => {
@@ -741,25 +766,25 @@ export class InstanceComponent implements OnInit, OnDestroy {
             .on('vdi:session_locked', () => {
                 this.unlockedRole = this.instance.membership.role;
                 if (this.instance.membership.role === 'USER') {
-                    this.notifierService.notify('warning', `The instance owner, ${this.instance.owner.fullName}, is no longer connected. All connections are now read-only.`);
+                    this.toastr.warning(`The instance owner, ${this.instance.owner.fullName}, is no longer connected. All connections are now read-only.`);
                     this.instance.membership.role = 'GUEST';
 
                 } else {
-                    this.notifierService.notify('warning', `The instance owner, ${this.instance.owner.fullName}, is no longer connected.`);
+                    this.toastr.warning(`The instance owner, ${this.instance.owner.fullName}, is no longer connected.`);
                 }
             })
             .on('vdi:session_unlocked', () => {
                 if (this.unlockedRole === 'USER') {
-                    this.notifierService.notify('success', `The instance owner, ${this.instance.owner.fullName}, is now connected. You have full control of this instance.`);
+                    this.toastr.success(`The instance owner, ${this.instance.owner.fullName}, is now connected. You have full control of this instance.`);
                     this.instance.membership.role = this.unlockedRole;
                     this.unlockedRole = null;
 
                 } else {
-                    this.notifierService.notify('success', `The instance owner, ${this.instance.owner.fullName}, is now connected.`);
+                    this.toastr.success(`The instance owner, ${this.instance.owner.fullName}, is now connected.`);
                 }
             })
             .on('vdi:access_denied', () => {
-                this.error = 'You have not been given access to this instance';
+                this.error.set('You have not been given access to this instance');
             })
             .on('vdi:access_pending', () => {
                 this.accessPending = true;
@@ -783,13 +808,13 @@ export class InstanceComponent implements OnInit, OnDestroy {
                 const dialog = this.dialog.getDialogById(dialogId);
                 if (dialog) {
                     dialog.close();
-                    this.notifierService.notify('success', `${userFullName} has cancelled their request to access your instance`);
+                    this.toastr.success(`${userFullName} has cancelled their request to access your instance`);
                 }
             })
             .on('vdi:access_granted', (data) => {
                 const grant = data === 'GUEST' ? 'read-only' : (data === 'USER' || data === 'SUPPORT') ? 'full' : '';
                 this.instance.membership.role = data;
-                this.notifierService.notify('success', `${this.instance.owner.fullName} has granted you ${grant} access to the instance`);
+                this.toastr.success(`${this.instance.owner.fullName} has granted you ${grant} access to the instance`);
 
                 this.accessPending = true;
             })
@@ -818,114 +843,9 @@ export class InstanceComponent implements OnInit, OnDestroy {
 
     private handleSendRemoteClipboardData(text: string): void {
         if (text) {
-            // this.notifierService.notify('success', 'Sent clipboard data to instance');
-            this.manager.sendRemoteClipboardData(text);
+            // this.toastr.success('Sent clipboard data to instance');
+            this._manager.sendRemoteClipboardData(text);
         }
-    }
-
-    /**
-     * Create all of the hot keys
-     */
-    private createAndBindHotkeys(): void {
-        this.createKeyboardHotkey();
-        this.createClipboardHotKey();
-        this.createSettingsHotkey();
-        this.createFullScreenHotkey();
-        this.bindHotkeys();
-    }
-
-    /**
-     * Bind all of the hot keys to the hotkey service
-     */
-    private bindHotkeys(): void {
-        this.hotkeys.forEach((hotkey) => this.hotkeysService.add(hotkey));
-    }
-
-    /**
-     * Unbind all of the hot keys from the hotkey service
-     */
-    private unbindHotkeys(): void {
-        this.hotkeys.forEach((hotkey) => this.hotkeysService.remove(hotkey));
-    }
-
-    /**
-     * Associate a keyboard hot key to open and close the keyboard dialog
-     */
-    private createKeyboardHotkey(): void {
-        this.hotkeys.push(new Hotkey('ctrl+shift+alt+k', (): boolean => {
-            const id = 'keyboard-dialog';
-            if (this.isDialogOpen(id)) {
-                this.removeDialog(id);
-            } else {
-                this.createKeyboardDialog();
-            }
-            return false; // Prevent bubbling
-        }));
-    }
-
-    private readAsyncClipboard(): void {
-        // @ts-ignore
-        // navigator.permissions.query({name: 'clipboard-read', allowWithoutGesture: false}).then(result => {
-        //     if (result.state === 'granted' || result.state === 'prompt') {
-        //         // @ts-ignore
-        //         navigator.clipboard.readText().then(data => {
-        //             this.handleSendRemoteClipboardData(data);
-        //         });
-        //     }
-        // });
-    }
-
-    /**
-     * Associate a hot key to open and close the clipboard dialog
-     */
-    private createClipboardHotKey(): void {
-        this.hotkeys.push(new Hotkey('ctrl+shift+alt+c', (): boolean => {
-            const id = 'clipboard-dialog';
-            if (this.isDialogOpen(id)) {
-                this.removeDialog(id);
-            } else {
-                this.createClipboardDialog();
-            }
-            return false; // Prevent bubbling
-        }));
-    }
-
-    /**
-     * Associate a hot key to enter into full screen
-     */
-    private createFullScreenHotkey(): void {
-        this.hotkeys.push(new Hotkey('ctrl+shift+alt+f', (): boolean => {
-            this.handleEnterFullScreen();
-            return false; // Prevent bubbling
-        }));
-    }
-
-    /**
-     * Associate a hot key to open and close the settings dialog
-     */
-    private createSettingsHotkey(): void {
-        this.hotkeys.push(new Hotkey('ctrl+shift+alt+s', (): boolean => {
-            const id = 'settings-dialog';
-            if (this.isDialogOpen(id)) {
-                this.removeDialog(id);
-            } else {
-                this.createSettingsDialog();
-            }
-            return false; // Prevent bubbling
-        }));
-    }
-
-    private createDialog(component, id: string): MatDialogRef<any> {
-        return this.dialog.open(component, {
-            height: 'auto',
-            id,
-            width: '850px',
-            panelClass: 'mat-dialog-container-semi-transparent',
-            hasBackdrop: true,
-            data: {
-                manager: this.manager,
-            },
-        });
     }
 
     private removeDialog(id: string): void {
@@ -933,7 +853,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
         if (dialog) {
             dialog.close();
         }
-        this.manager.setFocused(true);
+        this._manager.setFocused(true);
     }
 
 
@@ -942,6 +862,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
             height: 'auto',
             id: 'members-connected-dialog',
             width: '450px',
+            maxWidth: 'none',
             data: {
                 instance: this.instance,
                 users$: this.users$,
@@ -954,45 +875,54 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
 
     private createKeyboardDialog(): void {
-        if (!this.manager.isConnected()) {
+        if (!this._manager.isConnected()) {
             return;
         }
         this.dialog.open(KeyboardComponent, {
             id: 'keyboard-dialog',
             height: 'auto',
             width: '750px',
+            maxWidth: 'none',
             panelClass: 'mat-dialog-container-semi-transparent',
             data: {
-                manager: this.manager,
+                manager: this._manager,
             },
             hasBackdrop: false,
         });
     }
 
     private createClipboardDialog(): void {
-        if (!this.manager.isConnected()) {
+        if (!this._manager.isConnected()) {
             return;
         }
-        this.manager.setFocused(false);
-        const dialog = this.createDialog(ClipboardComponent, 'clipboard-dialog');
-        dialog.afterClosed()
-            .pipe(
-                finalize(() => this.manager.setFocused(true)),
-                filter((text) => text != null),
-            )
-            .subscribe((text) => this.handleSendRemoteClipboardData(text.toString()));
+        this._manager.setFocused(false);
+        this.dialog.open(ClipboardComponent, {
+                height: 'auto',
+                id: 'clipboard-dialog',
+                width: '850px',
+                maxWidth: 'none',
+                panelClass: 'mat-dialog-container-semi-transparent',
+                hasBackdrop: true,
+                data: {
+                    manager: this._manager,
+                },
+            }).afterClosed()
+                .pipe(
+                    finalize(() => this._manager.setFocused(true)),
+                    filter((text) => text != null),
+                )
+                .subscribe((text) => this.handleSendRemoteClipboardData(text.toString()));
     }
 
     private createSettingsDialog(): void {
         this.dialog.open(SettingsComponent, {
             id: 'settings-dialog',
             width: '450px',
+            maxWidth: 'none',
             data: {
-                timeElapsed$: this.timeElapsed$,
-                totalDataReceived$: this.totalDataReceived$,
-                dataReceivedRate$: this.dataReceivedRate$,
-                manager: this.manager.isConnectionTestAvailable() ? this.manager : null,
-                isAdmin: this.manager.isConnectionTestAvailable() ? this.user.admin : false,
+                vdiStats$: this._vdiStats$,
+                manager: this._manager.isConnectionTestAvailable() ? this._manager : null,
+                isAdmin: this._manager.isConnectionTestAvailable() ? this.user.admin : false,
             },
             hasBackdrop: false,
         });
@@ -1002,6 +932,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
         this.dialog.open(AccessRequestComponent, {
             id: dialogId,
             height: 'auto',
+            maxWidth: 'none',
             data: {
                 userFullName,
                 callback,
@@ -1011,11 +942,12 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
 
     private createFileManagerDialog(): void {
-        this.manager?.setFocused(false);
+        this._manager?.setFocused(false);
         const dialog = this.dialog.open(FileManagerComponent, {
             id: 'file-manager-dialog',
             height: 'auto',
             width: '850px',
+            maxWidth: 'none',
             hasBackdrop: true,
             data: {
                 context: {
@@ -1024,12 +956,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
                 }
             },
         });
-        dialog.afterClosed().subscribe(() => this.manager.setFocused(true));
-    }
-
-    private isDialogOpen(id: string): boolean {
-        const dialog = this.dialog.getDialogById(id);
-        return (dialog !== undefined);
+        dialog.afterClosed().subscribe(() => this._manager.setFocused(true));
     }
 
     private closeAllDialogs(): void {

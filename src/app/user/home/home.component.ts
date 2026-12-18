@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import { Component, computed, OnDestroy, OnInit, signal } from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {
     AccountService,
@@ -18,24 +18,38 @@ import {
 } from '@core';
 import {BehaviorSubject, forkJoin, Observable, Subject} from 'rxjs';
 import {filter, take, takeUntil, tap} from 'rxjs/operators';
-import {ActivatedRoute} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {Store} from '@ngrx/store';
 import {MatDialog} from "@angular/material/dialog";
 import {UserNotificationDialog} from "./dialogs";
-import PluginHandler from "highcharts/dashboards/es-modules/Dashboards/PluginHandler";
+import { ClarityIcons, ClrIcon, ClrSpinnerModule, infoCircleIcon, syncIcon } from '@clr/angular';
+import { CommonModule } from '@angular/common';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { InstanceFilterPipe, TabsModule } from '@shared';
+import { InstanceTokenComponent } from './instance-token';
+import { ListComponent } from '../instance-list';
 
 @Component({
     styleUrls: ['./home.component.scss'],
     templateUrl: './home.component.html',
+    imports: [ClrIcon, CommonModule, RouterLink, NgSelectModule, TabsModule, ClrSpinnerModule, InstanceTokenComponent, InstanceFilterPipe, ListComponent],
 })
 export class HomeComponent implements OnInit, OnDestroy {
 
     private _user$: Observable<User>;
     private _user: User;
 
-    private _instances: Instance[] = [];
-    private _allTokens: BookingToken[] = [];
-    private _freeTokens: BookingToken[] = [];
+    readonly instances = signal<Instance[]>([]);
+    readonly allTokens = signal<BookingToken[]>([]);
+    readonly freeTokens = signal<BookingToken[]>([]);
+    readonly tokensRedeemable = computed(() => {
+        const now = Date.now();
+
+        return this.freeTokens().filter(token => {
+            return now > token.bookingRequest.startTime.getTime() && now < token.bookingRequest.endTime.getTime();
+        }).length > 0;
+    });
+
     private _selectedExperiment: Experiment = null;
     private _refresh$: Subject<void> = new BehaviorSubject<void>(null);
     private _destroy$: Subject<boolean> = new Subject<boolean>();
@@ -43,39 +57,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     private _experiments: Experiment[] = [];
     private _configuration: Configuration;
     private _gatewayEventSubscriber: GatewayEventSubscriber;
-
-    get destroy$(): Subject<boolean> {
-        return this._destroy$;
-    }
-
-    set destroy$(value: Subject<boolean>) {
-        this._destroy$ = value;
-    }
-
-    get instances(): Instance[] {
-        return this._instances;
-    }
-
-    set instances(value: Instance[]) {
-        this._instances = value;
-    }
-
-
-    get allTokens(): BookingToken[] {
-        return this._allTokens;
-    }
-
-    get freeTokens(): BookingToken[] {
-        return this._freeTokens;
-    }
-
-    get tokensRedeemable(): boolean {
-        const now = Date.now();
-
-        return this._freeTokens.filter(token => {
-            return now > token.bookingRequest.startTime.getTime() && now < token.bookingRequest.endTime.getTime();
-        }).length > 0;
-    }
 
     get selectedExperiment(): Experiment {
         return this._selectedExperiment;
@@ -121,7 +102,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     get defaultTab(): string {
-        if (this._freeTokens?.length > 0 && this._instances?.length === 0) {
+        if (this.freeTokens().length > 0 && this.instances().length === 0) {
             return 'tokens';
         }
         return 'instances';
@@ -137,6 +118,7 @@ export class HomeComponent implements OnInit, OnDestroy {
                 private dialog: MatDialog,
                 private eventsGateway: EventsGateway) {
         this._user$ = store.select(selectLoggedInUser);
+        ClarityIcons.addIcons(infoCircleIcon, syncIcon)
     }
 
     get refresh$(): Subject<void> {
@@ -152,7 +134,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.titleService.setTitle(`Home | VISA`);
         this.refresh$.pipe(
             tap(() => this.loading = true),
-            takeUntil(this.destroy$),
+            takeUntil(this._destroy$),
         ).subscribe(() => this.refresh());
 
         this._user$.pipe(filter((user) => user != null)).subscribe((user) => {
@@ -188,7 +170,9 @@ export class HomeComponent implements OnInit, OnDestroy {
         if (notifications.length > 0) {
             const oldestNotification = notifications[0];
             const dialogRef = this.dialog.open(UserNotificationDialog, {
-                width: '700px', data: { notification: oldestNotification },
+                width: '700px',
+                maxWidth: 'none',
+                data: { notification: oldestNotification },
             });
 
             dialogRef.componentInstance.onAck$.subscribe(() => {
@@ -214,8 +198,8 @@ export class HomeComponent implements OnInit, OnDestroy {
                 .filter((v, i, a) => {
                     return a.findIndex(t => (t.id === v.id)) === i;
                 });
-            this._allTokens = tokens;
-            this._freeTokens = tokens.filter((token) => token.instance == null);
+            this.allTokens.set(tokens);
+            this.freeTokens.set(tokens.filter((token) => token.instance == null));
             this.loading = false;
         });
     }
@@ -230,10 +214,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     private mergeInstances(instances: Instance[]) {
-        const originalMap = new Map(this.instances.map(instance => [instance.id, instance]));
-        this.instances = instances.map(newInstance => {
+        const originalMap = new Map(this.instances().map(instance => [instance.id, instance]));
+        this.instances.set(instances.map(newInstance => {
             return originalMap.get(newInstance.id) || newInstance;
-        });
+        }));
     }
 
     private bindEventGatewayListeners(): void {

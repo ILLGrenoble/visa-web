@@ -1,42 +1,48 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {Hypervisor, HypervisorResource, Instance, InstanceState} from "../../../core/graphql";
+import {
+    Component,
+    EventEmitter,
+    Input,
+    model,
+    OnDestroy,
+    OnInit,
+    Output,
+    signal,
+} from '@angular/core';
+import {Hypervisor, HypervisorResource, Instance, InstanceState} from "../../graphql";
 import {Subject} from "rxjs";
 import {takeUntil} from "rxjs/operators";
 import {Apollo} from "apollo-angular";
-import {NotifierService} from "angular-notifier";
-import {FormControl, FormGroup, Validators} from "@angular/forms";
+import {ToastrService} from '@openng/ngx-toastr';
+import {FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import gql from "graphql-tag";
+import { CommonModule } from '@angular/common';
+import { ClrFormsModule, ClrInputModule, ClrModalModule } from '@clr/angular';
 
 @Component({
     selector: 'visa-admin-server-migrate-dialog',
     templateUrl: './server-migrate-dialog.component.html',
     styleUrls: ['./server-migrate-dialog.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, ClrModalModule, ClrFormsModule, ClrInputModule],
 })
 export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
 
     private readonly _form: FormGroup;
-    private _instance: Instance;
-    private _source: Hypervisor;
+
+    readonly instance = signal<Instance>(null);
+    readonly source = signal<Hypervisor>(null);
+    readonly showModal = model<boolean>();
 
     private _hypervisors: Hypervisor[] = [];
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
-    private _migrationData$: Subject<{instance: Instance, source: Hypervisor, target: Hypervisor}>;
-    private _onClose$: EventEmitter<Instance> = new EventEmitter();
-    private _showModal = false;
+    private _migrationData$: Subject<{instance: Instance, source: Hypervisor, target: Hypervisor, callback: (instance: Instance) => void}>;
+    private _onClose$: EventEmitter<{instance: Instance, callback: (instance: Instance) => void}> = new EventEmitter();
     private _submitting = false;
+    private _callback: (instance: Instance) => void;
 
 
     get form(): FormGroup {
         return this._form;
-    }
-
-    get instance(): Instance {
-        return this._instance;
-    }
-
-    get source(): Hypervisor {
-        return this._source;
     }
 
     get hypervisors(): Hypervisor[] {
@@ -48,21 +54,13 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
         this._hypervisors = value;
     }
 
-    get showModal(): boolean {
-        return this._showModal;
-    }
-
-    set showModal(value: boolean) {
-        this._showModal = value;
-    }
-
     @Input()
-    set migrationData$(value: Subject<{ instance: Instance; source: Hypervisor; target: Hypervisor }>) {
+    set migrationData$(value: Subject<{ instance: Instance; source: Hypervisor; target: Hypervisor, callback: (instance: Instance) => void }>) {
         this._migrationData$ = value;
     }
 
     @Output()
-    get onClose$(): EventEmitter<Instance> {
+    get onClose$(): EventEmitter<{instance: Instance, callback: (instance: Instance) => void}> {
         return this._onClose$;
     }
 
@@ -71,7 +69,7 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
         this._form = new FormGroup({
             target: new FormControl(null, Validators.required),
             blockMigration: new FormControl(false, Validators.required),
@@ -88,9 +86,10 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
         this._migrationData$.pipe(
             takeUntil(this._destroy$),
         ).subscribe(data => {
-            const {instance, source, target} = data;
-            this._instance = instance;
-            this._source = source;
+            const {instance, source, target, callback} = data;
+            this.instance.set(instance);
+            this.source.set(source);
+            this._callback = callback;
 
             this._form.reset({
                 target,
@@ -99,7 +98,7 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
                 availableUnits: this._calculateAvailableUnits(target),
             })
 
-            this._showModal = true;
+            this.showModal.set(true);
         });
     }
 
@@ -118,8 +117,8 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
                   }
                 `,
             variables: {
-                cloudId: this._source.cloudId,
-                computeId: this.instance.computeId,
+                cloudId: this.source().cloudId,
+                computeId: this.instance().computeId,
                 host: target.hostname,
                 blockMigration,
                 diskOverCommit,
@@ -127,14 +126,14 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
         }).subscribe({
             next: () => {
                 this._submitting = false;
-                this._notifierService.notify('success', `Migration of instance ${this._instance.name} (${this._instance.id}) in progress`);
-                this._showModal = false;
-                this._instance.state = this._instance.state == InstanceState.Active ? InstanceState.ActiveMigrating : InstanceState.Migrating;
-                this._onClose$.emit(this._instance);
+                this._toastrService.success(`Migration of instance ${this.instance().name} (${this.instance().id}) in progress`);
+                this.showModal.set(false);
+                this.instance().state = this.instance().state == InstanceState.Active ? InstanceState.ActiveMigrating : InstanceState.Migrating;
+                this._onClose$.emit({instance: this.instance(), callback: this._callback});
             },
             error: (error) => {
                 this._submitting = false;
-                this._notifierService.notify('error', error);
+                this._toastrService.error(error);
             }
         });
 
@@ -142,13 +141,13 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
     }
 
     public onCancel(): void {
-        this._showModal = false;
+        this.showModal.set(false);
         this._onClose$.emit(null);
     }
 
 
     public getResourcesView(): string {
-        if (this.instance && this.instance.plan.flavour) {
+        if (this.instance() && this.instance().plan.flavour) {
             let value = this._getCpuView() + ', ' + this._getRamView();
             const devices = this._getDevicesView();
             if (devices) {
@@ -160,22 +159,22 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
     }
 
     private _getCpuView(): string {
-        if (this.instance && this.instance.plan.flavour) {
-            return this.instance.plan.flavour.cpu + ' VCPU' + (this.instance.plan.flavour.cpu !== 1 ? 's' : '');
+        if (this.instance() && this.instance().plan.flavour) {
+            return this.instance().plan.flavour.cpu + ' VCPU' + (this.instance().plan.flavour.cpu !== 1 ? 's' : '');
         }
         return null;
     }
 
     private _getRamView(): string {
-        if (this.instance && this.instance.plan.flavour) {
-            return (Math.round(this.instance.plan.flavour.memory / 1024 * 10) / 10) + ' GB RAM';
+        if (this.instance() && this.instance().plan.flavour) {
+            return (Math.round(this.instance().plan.flavour.memory / 1024 * 10) / 10) + ' GB RAM';
         }
         return null;
     }
 
     private _getDevicesView(): string {
-        if (this.instance && this.instance.plan.flavour && this.instance.plan.flavour.devices.length > 0) {
-            return this.instance.plan.flavour.devices.map(device => {
+        if (this.instance() && this.instance().plan.flavour && this.instance().plan.flavour.devices.length > 0) {
+            return this.instance().plan.flavour.devices.map(device => {
                 return device.unitCount + ' x ' + device.devicePool.name;
             }).join(', ');
         }
@@ -187,7 +186,7 @@ export class ServerMigrateDialogComponent implements OnInit, OnDestroy {
     }
 
     private _calculateAvailableUnits(hypervisor: Hypervisor) {
-        const flavour = this.instance.plan.flavour;
+        const flavour = this.instance().plan.flavour;
         const cpuData = this._getResourceValue(hypervisor.resources, 'VCPU');
         const ramData = this._getResourceValue(hypervisor.resources, 'MEMORY_MB');
 

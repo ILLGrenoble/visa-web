@@ -1,6 +1,17 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ClrDatagridSortOrder, ClrDatagridStateInterface} from '@clr/angular';
-import {ActivatedRoute, Router, } from '@angular/router';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+    angleIcon,
+    ClarityIcons,
+    ClrDatagridModule,
+    ClrDatagridSortOrder,
+    ClrDatagridStateInterface,
+    ClrIcon,
+    ClrTooltipModule,
+    displayIcon,
+    mouseIcon,
+    refreshIcon,
+} from '@clr/angular';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {Observable, Subject, Subscription, timer} from 'rxjs';
 import {filter, map, takeUntil} from 'rxjs/operators';
 import {QueryParameterBag} from './query-parameter-bag';
@@ -16,11 +27,16 @@ import {
 } from '@core';
 import {Title} from '@angular/platform-browser';
 import {Store} from '@ngrx/store';
+import { CommonModule } from '@angular/common';
+import { HeaderComponent } from '../../common';
+import { InstancesFilterComponent } from './instances-filter.component';
+import { TimeDurationPipe } from '@shared';
 
 @Component({
     selector: 'visa-support-instances',
     templateUrl: './instances.component.html',
-    styleUrls: ['./instances.component.scss']
+    styleUrls: ['./instances.component.scss'],
+    imports: [ClrIcon, ClrDatagridModule, ClrTooltipModule, CommonModule, RouterLink, HeaderComponent, InstancesFilterComponent, TimeDurationPipe],
 })
 export class InstancesComponent implements OnInit, OnDestroy {
 
@@ -28,7 +44,7 @@ export class InstancesComponent implements OnInit, OnDestroy {
 
     private _user: User;
 
-    private _instances: Paginated<Instance>;
+    readonly instances = signal<Paginated<Instance>>(null);
 
     private _loading = true;
 
@@ -38,7 +54,7 @@ export class InstancesComponent implements OnInit, OnDestroy {
 
     private _state$ = new Subject<InstancesFilterState>();
 
-    private _sessions: Map<number, ConnectedUser[]> = new Map();
+    readonly sessions = signal<Map<number, ConnectedUser[]>>(new Map());
 
     private refreshTimer$: Subscription;
     private refreshTimeMS = 60000;
@@ -49,14 +65,6 @@ export class InstancesComponent implements OnInit, OnDestroy {
 
     public set destroy$(value: Subject<boolean>) {
         this._destroy$ = value;
-    }
-
-    get instances(): Paginated<Instance> {
-        return this._instances;
-    }
-
-    set instances(value: Paginated<Instance>) {
-        this._instances = value;
     }
 
     public get state$(): Subject<InstancesFilterState> {
@@ -107,6 +115,7 @@ export class InstancesComponent implements OnInit, OnDestroy {
         private route: ActivatedRoute,
         private analyticsService: AnalyticsService,
         private store: Store<ApplicationState>) {
+        ClarityIcons.addIcons(mouseIcon, displayIcon, refreshIcon, angleIcon)
     }
 
     public ngOnInit(): void {
@@ -174,18 +183,17 @@ export class InstancesComponent implements OnInit, OnDestroy {
         }
         this.accountService.getInstancesForSupport(this.currentState).subscribe(instances => {
             this.loading = false;
-            this.instances = instances;
+            this.instances.set(instances);
 
-            const newSessions = new Map();
             instances.items.forEach(instance => {
                 const timeSinceLastSeenAtS = (new Date().getTime() - new Date(instance.lastSeenAt).getTime()) / 1000;
                 if (timeSinceLastSeenAtS < 120) {
                     this.accountService.getConnectedUsersForInstance(instance).subscribe(sessionMembers => {
-                        newSessions.set(instance.id, sessionMembers);
+                        this.sessions.update((sessions) => sessions.set(instance.id, sessionMembers));
                     });
                 }
             });
-            this._sessions = newSessions;
+
             this.updateUrl();
         });
     }
@@ -214,14 +222,6 @@ export class InstancesComponent implements OnInit, OnDestroy {
         return instruments.join(', ');
     }
 
-    public getConnectedUsers(instance: Instance): ConnectedUser[] {
-        const connectedUsers: ConnectedUser[] = this._sessions.get(instance.id);
-        if (connectedUsers == null) {
-            return [];
-        }
-        return connectedUsers;
-    }
-
     public isInteractiveSession(instance: Instance): boolean {
         const timeSinceLastInteractionAtS = (new Date().getTime() - new Date(instance.lastInteractionAt).getTime()) / 1000;
         return timeSinceLastInteractionAtS < 300;
@@ -235,8 +235,8 @@ export class InstancesComponent implements OnInit, OnDestroy {
             return true;
         }
 
-        const connectedUsers = this.getConnectedUsers(instance);
-        if (connectedUsers.length > 0) {
+        const connectedUsers = this.sessions().get(instance.id);
+        if (connectedUsers?.length > 0) {
             // Check if owner connected
             if (connectedUsers.map(connectedUser => connectedUser.role).includes('OWNER')) {
                 return true;

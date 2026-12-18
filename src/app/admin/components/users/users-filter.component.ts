@@ -1,28 +1,31 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
 import {UsersFilterState} from './users-filter-state';
-import {NotifierService} from 'angular-notifier';
-import {Role} from "../../../core/graphql";
+import {ToastrService} from '@openng/ngx-toastr';
+import {Role} from "../../graphql";
+import { CommonModule } from '@angular/common';
+import { ClrCheckboxModule } from '@clr/angular';
+import { UserSearchComponent } from '../user-search';
 
 @Component({
     selector: 'visa-admin-users-filter',
     templateUrl: './users-filter.component.html',
     styleUrls: ['./users-filter.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, ClrCheckboxModule, UserSearchComponent],
 })
 export class UsersFilterComponent implements OnInit, OnDestroy {
 
+    readonly roles = signal<Role[]>(null);
 
     private _state: UsersFilterState;
 
     private _onState: EventEmitter<UsersFilterState> = new EventEmitter();
 
     private _form: FormGroup;
-
-    private _roles: Role[];
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
 
@@ -62,10 +65,6 @@ export class UsersFilterComponent implements OnInit, OnDestroy {
         this._form = value;
     }
 
-    public get roles(): Role[] {
-        return this._roles;
-    }
-
     public get loading(): boolean {
         return this._loading;
     }
@@ -78,7 +77,7 @@ export class UsersFilterComponent implements OnInit, OnDestroy {
         return this._form.value.activated;
     }
 
-    constructor(private apollo: Apollo, private notifierService: NotifierService) {
+    constructor(private apollo: Apollo, private toastrService: ToastrService) {
         this._form = this.createForm();
     }
 
@@ -142,12 +141,11 @@ export class UsersFilterComponent implements OnInit, OnDestroy {
                 }
             `,
         }).pipe(takeUntil(this.destroy$)).subscribe((result) => {
-            this.loading = result.loading;
-            if (result.errors) {
-                this.notifierService.notify('error', 'There was an error loading the filters');
+            if (result.error) {
+                this.toastrService.error('There was an error loading the filters');
 
             } else {
-                this._roles = result.data.rolesAndGroups || [];
+                this.roles.set(result.data.rolesAndGroups || []);
             }
         });
     }

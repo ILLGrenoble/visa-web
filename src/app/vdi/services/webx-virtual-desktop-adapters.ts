@@ -6,11 +6,11 @@ class WebXKeyboardAdapter extends KeyboardAdapter {
         super();
     }
 
-    set onkeydown(handler: (keysym: number) => boolean) {
+    set onkeydown(handler: (keysym: number) => void) {
         this._keyboard.onKeyDown = handler;
     }
 
-    set onkeyup(handler: (keysym: number) => boolean) {
+    set onkeyup(handler: (keysym: number) => void) {
         this._keyboard.onKeyUp = handler;
     }
 

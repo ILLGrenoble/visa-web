@@ -1,5 +1,5 @@
 import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {map, takeUntil} from 'rxjs/operators';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
@@ -11,13 +11,16 @@ import {
     Role,
     SecurityGroup,
     SecurityGroupFilterInput
-} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
+} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
+import { ClrFormsModule, ClrModalModule } from '@clr/angular';
+import { CommonModule } from '@angular/common';
 
 
 @Component({
     selector: 'visa-admin-security-group-filter-new',
-    templateUrl: './security-group-filter-new.component.html'
+    templateUrl: './security-group-filter-new.component.html',
+    imports: [CommonModule, ReactiveFormsModule, ClrModalModule, ClrFormsModule],
 })
 export class SecurityGroupFilterNewComponent implements OnInit, OnDestroy {
 
@@ -86,7 +89,7 @@ export class SecurityGroupFilterNewComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
         this.form = new FormGroup({
             securityGroup: new FormControl(),
             objectIdentifier: new FormControl()
@@ -175,7 +178,7 @@ export class SecurityGroupFilterNewComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$),
         ).subscribe(({securityGroupFilter}) => {
             if (securityGroupFilter != null) {
-                this._notifierService.notify('warning', `A rule already exists for these given parameters`);
+                this._toastrService.warning(`A rule already exists for these given parameters`);
             } else {
                 this.createFilter(securityGroup, objectIdentifier);
             }
@@ -233,12 +236,12 @@ export class SecurityGroupFilterNewComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe({
             next: () => {
-                this._notifierService.notify('success', 'Successfully created new security group filter rule');
+                this._toastrService.success('Successfully created new security group filter rule');
                 this._showEditModal = false;
                 this._onSave$.next();
             },
             error: (error) => {
-                this._notifierService.notify('error', error);
+                this._toastrService.error(error);
             }
         });
     }

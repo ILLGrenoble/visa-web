@@ -1,6 +1,6 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
-import {CloudDevice} from "../../../core/graphql";
+import {CloudDevice} from "../../graphql";
 
 @Pipe({name: 'cloudDevice'})
 export class CloudDevicePipe implements PipeTransform {

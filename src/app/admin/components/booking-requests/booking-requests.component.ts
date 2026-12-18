@@ -1,55 +1,42 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {Subject} from 'rxjs';
 import {Apollo} from 'apollo-angular';
-import {NotifierService} from 'angular-notifier';
+import {ToastrService} from '@openng/ngx-toastr';
 import {Title} from '@angular/platform-browser';
 import gql from "graphql-tag";
 import {map, takeUntil, tap} from "rxjs/operators";
-import {BookingRequest, Flavour, FlavourAvailabilitiesFuture} from "../../../core/graphql";
-import {EventsGateway, GatewayEventSubscriber} from "../../../core";
+import {BookingRequest, FlavourAvailabilitiesFuture} from "../../graphql";
+import {EventsGateway, GatewayEventSubscriber} from '@core';
+import { CommonModule } from '@angular/common';
+import { ClrDatagridModule, ClrSpinnerModule } from '@clr/angular';
+import { BookingHeaderComponent, HeaderComponent } from '../../common';
+import { BookingRequestListComponent } from './booking-request-list.component';
+import { AvailabilityComponent } from '../availabilities';
 
 
 @Component({
     selector: 'visa-admin-booking-requests',
     templateUrl: './booking-requests.component.html',
     styleUrls: ['./booking-requests.component.scss'],
+    imports: [CommonModule, ClrDatagridModule, HeaderComponent, BookingHeaderComponent, ClrSpinnerModule, BookingRequestListComponent, AvailabilityComponent],
 })
 export class BookingRequestsComponent implements OnInit, OnDestroy {
 
+    readonly loading = signal<boolean>(false);
+    readonly allBookingRequests = signal<BookingRequest[]>(null);
+    readonly acceptedBookingRequests = signal<BookingRequest[]>(null);
+    readonly pendingBookingRequests = signal<BookingRequest[]>(null);
+    readonly availabilities = signal<FlavourAvailabilitiesFuture[]>([]);
+
     private _destroy$: Subject<boolean> = new Subject<boolean>();
-    private _loading: boolean;
     private _availabilityLoading: boolean;
     private _gatewayEventSubscriber: GatewayEventSubscriber;
 
-    private _allBookingRequests: BookingRequest[];
-    private _pendingBookingRequests: BookingRequest[];
-    private _acceptedBookingRequests: BookingRequest[];
-    private _availabilities: FlavourAvailabilitiesFuture[] = [];
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService,
+                private readonly _toastrService: ToastrService,
                 private readonly _titleService: Title,
                 private readonly _eventsGateway: EventsGateway) {
-    }
-
-    get loading(): boolean {
-        return this._loading;
-    }
-
-    get allBookingRequests(): BookingRequest[] {
-        return this._allBookingRequests;
-    }
-
-    get pendingBookingRequests(): BookingRequest[] {
-        return this._pendingBookingRequests;
-    }
-
-    get acceptedBookingRequests(): BookingRequest[] {
-        return this._acceptedBookingRequests;
-    }
-
-    get availabilities(): FlavourAvailabilitiesFuture[] {
-        return this._availabilities;
     }
 
     public ngOnInit(): void {
@@ -65,7 +52,7 @@ export class BookingRequestsComponent implements OnInit, OnDestroy {
     }
 
     private _load(): void {
-        this._loading = true;
+        this.loading.set(true);
         this._apollo.query<any>({
             query: gql`
                 query bookingRequests {
@@ -111,11 +98,11 @@ export class BookingRequestsComponent implements OnInit, OnDestroy {
         }).pipe(
             takeUntil(this._destroy$),
             map(({data}) => data),
-            tap(() => this._loading = false)
+            tap(() => this.loading.set(false))
         ).subscribe(({bookingRequests}) => {
-            this._allBookingRequests = bookingRequests;
-            this._pendingBookingRequests = bookingRequests.filter(bookingRequest => bookingRequest.state === 'CREATED');
-            this._acceptedBookingRequests = bookingRequests.filter(bookingRequest => bookingRequest.state === 'ACCEPTED');
+            this.allBookingRequests.set(bookingRequests);
+            this.pendingBookingRequests.set(bookingRequests.filter(bookingRequest => bookingRequest.state === 'CREATED'));
+            this.acceptedBookingRequests.set(bookingRequests.filter(bookingRequest => bookingRequest.state === 'ACCEPTED'));
 
             const flavourIds = bookingRequests
                 .flatMap(bookingRequest => bookingRequest.flavours).map(flavourRequest => flavourRequest.flavour.id)
@@ -168,7 +155,7 @@ export class BookingRequestsComponent implements OnInit, OnDestroy {
             map(({data}) => data),
             tap(() => this._availabilityLoading = false)
         ).subscribe(({flavourAvailabilitiesFutures}) => {
-            this._availabilities = flavourAvailabilitiesFutures;
+            this.availabilities.set(flavourAvailabilitiesFutures);
         });
 
     }

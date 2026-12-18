@@ -1,1 +1,2 @@
-export * from './documentation.module';
+export * from './documentation-page.component';
+export * from './documentation.component';

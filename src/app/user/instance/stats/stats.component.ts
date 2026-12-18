@@ -1,11 +1,14 @@
 import {Component, Input, Output} from '@angular/core';
 import {Subject} from 'rxjs';
 import {VirtualDesktopManager} from "@vdi";
+import { FileSizePipe, TimeDurationPipe } from '@shared';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-instance-stats',
     styleUrls: ['./stats.component.scss'],
     templateUrl: './stats.component.html',
+    imports: [CommonModule, TimeDurationPipe, FileSizePipe],
 })
 export class StatsComponent {
 

@@ -1,4 +1,4 @@
-<div [formGroup]="form">
+<form [formGroup]="form">
     <ng-select [items]="users$ | async"
                [searchable]="true"
                placeholder="Enter a user's last name..."
@@ -16,4 +16,4 @@
         </ng-template>
 
     </ng-select>
-</div>
+</form>

@@ -4,6 +4,7 @@ import {Component, ViewEncapsulation} from '@angular/core';
     selector: 'visa-dropdown-menu-button',
     template: '<ng-content></ng-content>',
     encapsulation: ViewEncapsulation.None,
+    standalone: false,
 })
 export class DropdownMenuButtonComponent {
 

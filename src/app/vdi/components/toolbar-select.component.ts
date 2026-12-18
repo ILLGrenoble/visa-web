@@ -2,11 +2,10 @@ import {
     Component,
     ElementRef, EventEmitter,
     Input,
-    OnInit, Output,
-    Renderer2,
+    Output,
+    Renderer2, signal,
     ViewChild
 } from '@angular/core';
-import {Subject} from "rxjs";
 
 
 export type ToolbarSelectOption<T> = {
@@ -28,11 +27,11 @@ export type ToolbarSelectOption<T> = {
                     <div #selectedelement class="ngx-remote-desktop-toolbar-select__selected__label">
                         {{selected?.label}}
                     </div>
-                    <img [hidden]="optionsVisible" class="ngx-remote-desktop-toolbar-select__open-close" src="assets/images/caret-down.svg" height="12">
-                    <img [hidden]="!optionsVisible" class="ngx-remote-desktop-toolbar-select__open-close" src="assets/images/caret-up.svg" height="12">
+                    <img [hidden]="optionsVisible()" class="ngx-remote-desktop-toolbar-select__open-close" src="assets/images/caret-down.svg" height="12">
+                    <img [hidden]="!optionsVisible()" class="ngx-remote-desktop-toolbar-select__open-close" src="assets/images/caret-up.svg" height="12">
                 </div>
                 <div #optionselement class="ngx-remote-desktop-toolbar-select__options"
-                     [ngClass]="{'ngx-remote-desktop-toolbar-select__options__opened': optionsVisible, 'ngx-remote-desktop-toolbar-select__options__closed': !optionsVisible}">
+                     [ngClass]="{'ngx-remote-desktop-toolbar-select__options__opened': optionsVisible(), 'ngx-remote-desktop-toolbar-select__options__closed': !optionsVisible()}">
                     <div *ngFor="let option of options;" class="ngx-remote-desktop-toolbar-select__option" (click)="onSelect($event, option)">
                         <div *ngIf="option.selected">
                             <b>{{option.label}}</b>
@@ -44,13 +43,14 @@ export type ToolbarSelectOption<T> = {
                 </div>
             </div>
         </div>
-    `
+    `,
+    standalone: false,
 })
 export class ToolbarSelectComponent {
 
     private _options: ToolbarSelectOption<any>[] = [];
     private _selected: ToolbarSelectOption<any>;
-    protected optionsVisible = false;
+    readonly optionsVisible = signal(false);
     private _onSelect$ = new EventEmitter<any>();
 
     @ViewChild('select')
@@ -77,18 +77,18 @@ export class ToolbarSelectComponent {
 
     constructor(private _renderer: Renderer2) {
         this._renderer.listen('window', 'click',(e:Event)=>{
-            if (this.optionsVisible && !this._selectElement.nativeElement.contains(e.target)) {
-                this.optionsVisible = false;
+            if (this.optionsVisible() && !this._selectElement.nativeElement.contains(e.target)) {
+                this.optionsVisible.set(false);
             }
         });
     }
 
     protected toggleOptions(event: MouseEvent): void {
-        this.optionsVisible = !this.optionsVisible;
+        this.optionsVisible.set(!this.optionsVisible());
     }
 
     protected onSelect(event: MouseEvent, option: ToolbarSelectOption<any>): void {
-        this.optionsVisible = false;
+        this.optionsVisible.set(false);
         if (option != this._selected) {
             this._selected.selected = false;
             this._selected = option;

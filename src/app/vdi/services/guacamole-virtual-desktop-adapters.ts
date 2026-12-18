@@ -6,11 +6,11 @@ class GuacamoleKeyboardAdapter extends KeyboardAdapter {
         super();
     }
 
-    set onkeydown(handler: (keysym: number) => boolean) {
+    set onkeydown(handler: (keysym: number) => void) {
         this._keyboard.onkeydown = handler;
     }
 
-    set onkeyup(handler: (keysym: number) => boolean) {
+    set onkeyup(handler: (keysym: number) => void) {
         this._keyboard.onkeyup = handler;
     }
 

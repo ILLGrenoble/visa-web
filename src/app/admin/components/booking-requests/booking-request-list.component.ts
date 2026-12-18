@@ -1,10 +1,14 @@
 import {Component, Input} from '@angular/core';
-import {BookingRequest} from "../../../core/graphql";
+import {BookingRequest} from "../../graphql";
+import { CommonModule, DatePipe } from '@angular/common';
+import { ClrDatagridModule } from '@clr/angular';
+import { RouterLink } from '@angular/router';
 
 @Component({
     selector: 'visa-admin-booking-request-list',
     templateUrl: './booking-request-list.component.html',
     styleUrls: ['./booking-request-list.component.scss'],
+    imports: [CommonModule, DatePipe, ClrDatagridModule, RouterLink],
 })
 export class BookingRequestListComponent {
 
@@ -37,6 +41,7 @@ export class BookingRequestListComponent {
                 return 'booking-request-list-row-accepted';
             }
         }
+        return '';
     }
 
 }

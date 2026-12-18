@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        <div class="content-small-container" [hidden]="instances.length > 0 || freeTokens.length > 0">
+        <div class="content-small-container" [hidden]="instances().length > 0 || freeTokens().length > 0">
             <div class="information-panel">
                 <h4 class="information-panel-title">
                     What is VISA?
@@ -50,7 +50,7 @@
                 </div>
             </div>
         </div>
-        <div class="content-small-container" [hidden]="freeTokens.length === 0">
+        <div class="content-small-container" [hidden]="freeTokens().length === 0">
             <div class="information-panel">
                 <h4 class="information-panel-title">
                     VISA resources have been reserved for you!
@@ -61,7 +61,7 @@
             </div>
         </div>
 
-        <div class="content-small-container" *ngIf="instances.length > 0 || freeTokens.length > 0">
+        <div class="content-small-container" *ngIf="instances().length > 0 || freeTokens().length > 0">
             <ng-select class="m-b-10" [multiple]="false" [searchable]="true" notFoundText="No experiments found"
                        (change)="handleExperimentFilter($event)" placeholder="Filter instances by experiment...">
                 <ng-option *ngFor="let experiment of experiments" [value]="experiment">
@@ -76,19 +76,19 @@
             </div>
             <visa-tabs [selected]="defaultTab">
                 <visa-tab name="instances">
-                    <visa-tab-title>My instances <span class="label">{{ (instances | instanceFilterPipe: ['OWNER']: selectedExperiment).length }}</span></visa-tab-title>
+                    <visa-tab-title>My instances <span class="label">{{ (instances() | instanceFilterPipe: ['OWNER']: selectedExperiment).length }}</span></visa-tab-title>
                     <visa-tab-actions>
                         <button class="visa-tabs-btn" (click)="handleUpdate()">
                             <clr-icon shape="sync"></clr-icon>
                         </button>
                     </visa-tab-actions>
                     <visa-tab-content>
-                        <div class="col" [hidden]="instances.length === 0">
-                            <visa-instance-list [instances]="(instances | instanceFilterPipe: ['OWNER']: selectedExperiment)" [bookingTokens]="allTokens"  [configuration]="configuration"
+                        <div class="col" [hidden]="instances().length === 0">
+                            <visa-instance-list [instances]="(instances() | instanceFilterPipe: ['OWNER']: selectedExperiment)" [bookingTokens]="allTokens()"  [configuration]="configuration"
                                 (doUpdateParent)="handleUpdate()">
                             </visa-instance-list>
                         </div>
-                        <div class="blankslate" [hidden]="instances.length > 0">
+                        <div class="blankslate" [hidden]="instances().length > 0">
                             <div class="title">
                                 <img src="/assets/images/cloud.png" alt="cloud"/>
                                 <h3>Looks like you don't have any instances</h3>
@@ -103,7 +103,7 @@
                             </div>
                         </div>
 
-                        <div class="blankslate" [hidden]="instances.length === 0 || (instances | instanceFilterPipe: ['OWNER']: selectedExperiment).length > 0">
+                        <div class="blankslate" [hidden]="instances().length === 0 || (instances() | instanceFilterPipe: ['OWNER']: selectedExperiment).length > 0">
                             <div class="title">
                                 <img src="/assets/images/cloud.png" alt="cloud"/>
                                 <h3>No instances found</h3>
@@ -116,7 +116,7 @@
                 </visa-tab>
                 <visa-tab>
                     <visa-tab-title>
-                        Instances shared with me <span class="label">{{ (instances | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment).length }}</span>
+                        Instances shared with me <span class="label">{{ (instances() | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment).length }}</span>
                     </visa-tab-title>
                     <visa-tab-actions>
                         <button class="visa-tabs-btn" (click)="handleUpdate()">
@@ -125,13 +125,13 @@
                     </visa-tab-actions>
                     <visa-tab-content>
                         <div class="row">
-                            <div class="col" [hidden]="(instances | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment).length === 0">
-                                <visa-instance-list [instances]="(instances | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment)"
+                            <div class="col" [hidden]="(instances() | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment).length === 0">
+                                <visa-instance-list [instances]="(instances() | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment)"
                                                     (doUpdateParent)="handleUpdate()">
                                 </visa-instance-list>
                             </div>
                             <div class="blankslate"
-                                 [hidden]="(instances | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment).length > 0">
+                                 [hidden]="(instances() | instanceFilterPipe: ['USER', 'GUEST', 'SUPPORT']: selectedExperiment).length > 0">
                                 <div class="title">
                                     <img src="/assets/images/cloud.png" alt="cloud"/>
                                     <h3>No shared instances found</h3>
@@ -143,9 +143,9 @@
                         </div>
                     </visa-tab-content>
                 </visa-tab>
-                <visa-tab name="tokens" [hidden]="freeTokens.length === 0">
+                <visa-tab name="tokens" [hidden]="freeTokens().length === 0">
                     <visa-tab-title>
-                        My instance vouchers <span class="label">{{ freeTokens.length }}</span>
+                        My instance vouchers <span class="label">{{ freeTokens().length }}</span>
                     </visa-tab-title>
                     <visa-tab-actions>
                         <button class="visa-tabs-btn" (click)="handleUpdate()">
@@ -154,11 +154,11 @@
                     </visa-tab-actions>
                     <visa-tab-content>
                         <div class="home-tokens-container">
-                            <div *ngFor="let token of freeTokens">
+                            <div *ngFor="let token of freeTokens()">
                                 <visa-instance-token [token]="token"></visa-instance-token>
                             </div>
                         </div>
-                        <div class="blankslate" [hidden]="tokensRedeemable || instances.length > 0">
+                        <div class="blankslate" [hidden]="tokensRedeemable() || instances().length > 0">
                             <div class="home-tokens-waiting">
                                 <img src="/assets/images/visa-computing.png" alt="cloud"/>
                                 <div>

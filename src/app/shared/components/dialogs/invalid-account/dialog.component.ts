@@ -2,10 +2,13 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {AuthenticationService, ConfigService} from '@core';
 import {takeUntil} from "rxjs/operators";
 import {Subject} from "rxjs";
+import { MatDialogModule } from '@angular/material/dialog';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'visa-invalid-account-dialog',
     templateUrl: 'dialog.component.html',
+    imports: [MatDialogModule, CommonModule]
 })
 export class InvalidAccountDialogComponent implements OnInit, OnDestroy {
     private _contactEmail: string;

@@ -1,18 +1,23 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormControl, FormGroup, Validators} from '@angular/forms';
+import { Component, EventEmitter, Input, model, OnDestroy, OnInit, Output } from '@angular/core';
+import {FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {map, takeUntil} from 'rxjs/operators';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
 import {Subject} from 'rxjs';
-import {Role, RoleInput} from '../../../core/graphql';
-import {NotifierService} from 'angular-notifier';
+import {Role, RoleInput} from '../../graphql';
+import {ToastrService} from '@openng/ngx-toastr';
+import { CommonModule } from '@angular/common';
+import { ClrInputModule, ClrModalModule, ClrTextareaModule } from '@clr/angular';
 
 
 @Component({
     selector: 'visa-admin-user-group-edit',
-    templateUrl: './user-group-edit.component.html'
+    templateUrl: './user-group-edit.component.html',
+    imports: [CommonModule, ReactiveFormsModule, ClrModalModule, ClrInputModule, ClrTextareaModule],
 })
 export class UserGroupEditComponent implements OnInit, OnDestroy {
+
+    readonly showEditModal = model<boolean>();
 
     private _form: FormGroup;
     private _destroy$: Subject<boolean> = new Subject<boolean>();
@@ -20,16 +25,7 @@ export class UserGroupEditComponent implements OnInit, OnDestroy {
 
     private _roleId: number;
     private _modalData$: Subject<{role: Role}>;
-    private _showEditModal = false;
     private _onSave$: EventEmitter<void> = new EventEmitter<void>();
-
-    get showEditModal(): boolean {
-        return this._showEditModal;
-    }
-
-    set showEditModal(value: boolean) {
-        this._showEditModal = value;
-    }
 
     @Input()
     set modalData$(value: Subject<{ role: Role }>) {
@@ -54,7 +50,7 @@ export class UserGroupEditComponent implements OnInit, OnDestroy {
     }
 
     constructor(private readonly _apollo: Apollo,
-                private readonly _notifierService: NotifierService) {
+                private readonly _toastrService: ToastrService) {
         this._form = new FormGroup({
             name: new FormControl(null, Validators.required),
             description: new FormControl(null),
@@ -79,7 +75,7 @@ export class UserGroupEditComponent implements OnInit, OnDestroy {
                 this._resetForm();
             }
 
-            this._showEditModal = true;
+            this.showEditModal.set(true);
         });
     }
 
@@ -122,7 +118,7 @@ export class UserGroupEditComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$),
         ).subscribe(({rolesAndGroups}) => {
             if (rolesAndGroups.find(role => role.name === name && role.id !== this._roleId)) {
-                this._notifierService.notify('warning', `A role or group with this name already exists`);
+                this._toastrService.warning(`A role or group with this name already exists`);
 
             } else {
                 if (this._roleId) {
@@ -156,12 +152,12 @@ export class UserGroupEditComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe({
              next: () => {
-                 this._notifierService.notify('success', 'Successfully created new user group');
-                 this._showEditModal = false;
+                 this._toastrService.success('Successfully created new user group');
+                 this.showEditModal.set(false);
                  this._onSave$.next();
              },
              error: (error) => {
-                 this._notifierService.notify('error', error);
+                 this._toastrService.error(error);
              }
          });
     }
@@ -187,18 +183,18 @@ export class UserGroupEditComponent implements OnInit, OnDestroy {
             takeUntil(this._destroy$)
         ).subscribe({
             next: () => {
-                this._notifierService.notify('success', 'Successfully updated user group');
-                this._showEditModal = false;
+                this._toastrService.success('Successfully updated user group');
+                this.showEditModal.set(false);
                 this._onSave$.next();
             },
             error: (error) => {
-                this._notifierService.notify('error', error);
+                this._toastrService.error(error);
             }
         });
     }
 
     public onCancel(): void {
-        this._showEditModal = false;
+        this.showEditModal.set(false);
     }
 
 }

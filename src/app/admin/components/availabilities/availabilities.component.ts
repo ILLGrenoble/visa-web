@@ -1,38 +1,41 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal } from '@angular/core';
 import {BehaviorSubject, min, Subject} from 'rxjs';
 import gql from 'graphql-tag';
 import {Apollo} from 'apollo-angular';
 import {delay, filter, map, startWith, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {Title} from '@angular/platform-browser';
-import {BookingRequest, CloudClient, FlavourAvailabilitiesFuture} from '../../../core/graphql';
+import {BookingRequest, CloudClient, FlavourAvailabilitiesFuture} from '../../graphql';
+import { CommonModule } from '@angular/common';
+import { BookingHeaderComponent, HeaderComponent } from '../../common';
+import { ClrSelectModule, ClrSpinnerModule } from '@clr/angular';
+import { FormsModule } from '@angular/forms';
+import { AvailabilityComponent } from './availability.component';
 
 @Component({
     selector: 'visa-admin-availabilities',
     templateUrl: './availabilities.component.html',
     styleUrls: ['./availabilities.component.scss'],
+    imports: [CommonModule, FormsModule, ClrSpinnerModule, ClrSelectModule, HeaderComponent, BookingHeaderComponent, AvailabilityComponent],
 })
 export class AvailabilitiesComponent implements OnInit, OnDestroy {
+
+    readonly loading = signal<boolean>(false);
+    readonly resetDisabled = signal<boolean>(true);
 
     private _destroy$: Subject<boolean> = new Subject<boolean>();
     private _refresh$: Subject<void> = new Subject();
     private _resetCharts$: Subject<void> = new Subject();
-    private _resetDisabled = true;
     private _allAvailabilities: FlavourAvailabilitiesFuture[] = [];
     private _availabilities: FlavourAvailabilitiesFuture[] = [];
     private _allBookingRequests: BookingRequest[];
     private _bookingRequests: BookingRequest[];
     private _cloudClients: CloudClient[] = [];
-    private _loading: boolean;
     private _multiCloudEnabled = false;
     private _selectedCloudClient$: BehaviorSubject<CloudClient> = new BehaviorSubject<CloudClient>(null);
     private _axisData$: Subject<{min: number, max: number}> = new Subject<{min: number; max: number}>();
 
     constructor(private readonly _apollo: Apollo,
                 private readonly _titleService: Title) {
-    }
-
-    get loading(): boolean {
-        return this._loading;
     }
 
     get availabilities(): FlavourAvailabilitiesFuture[] {
@@ -67,17 +70,13 @@ export class AvailabilitiesComponent implements OnInit, OnDestroy {
         return this._resetCharts$;
     }
 
-    get resetDisabled(): boolean {
-        return this._resetDisabled;
-    }
-
     public ngOnInit(): void {
         this._titleService.setTitle(`Availabilities | Bookings | Admin | VISA`);
         this._refresh$
             .pipe(
                 startWith(0),
                 takeUntil(this._destroy$),
-                tap(() => this._loading = true),
+                tap(() => this.loading.set(true)),
                 delay(250),
                 switchMap(() => this._apollo.query<any>({
                     query: gql`
@@ -122,7 +121,7 @@ export class AvailabilitiesComponent implements OnInit, OnDestroy {
                     `
                 })),
                 map(({data}) => data),
-                tap(() => this._loading = false)
+                tap(() => this.loading.set(false))
             )
             .subscribe(({flavourAvailabilitiesFutures, cloudClients, bookingRequests}) => {
                 this._allAvailabilities = flavourAvailabilitiesFutures;
@@ -151,7 +150,7 @@ export class AvailabilitiesComponent implements OnInit, OnDestroy {
         });
 
         this._axisData$.subscribe(() => {
-            this._resetDisabled = false;
+            this.resetDisabled.set(false);
         })
     }
 
@@ -165,7 +164,7 @@ export class AvailabilitiesComponent implements OnInit, OnDestroy {
     }
 
     public resetCharts(): void {
-        this._resetDisabled = true;
+        this.resetDisabled.set(true);
         this._resetCharts$.next();
     }
 

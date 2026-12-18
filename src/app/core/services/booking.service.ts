@@ -1,7 +1,7 @@
 import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {environment} from 'environments/environment';
-import {Observable, of} from 'rxjs';
+import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {
     AccountBookingAccess, AccountBookingRequests,
@@ -28,7 +28,9 @@ export type BookingRequestInput = {
     requestValidation?: boolean;
 }
 
-@Injectable()
+@Injectable({
+    providedIn: 'root',
+})
 export class BookingService {
     constructor(private http: HttpClient,
                 private objectMapper: ObjectMapperService) {

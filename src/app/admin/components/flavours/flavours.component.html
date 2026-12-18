@@ -16,7 +16,7 @@
             <div class="alert-items">
                 <div class="alert-item static">
                     <div class="alert-icon-wrapper">
-                        <clr-icon class="alert-icon" shape="info-alert"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-circle"></clr-icon>
                     </div>
                     <span class="alert-text">
                     Are you sure you want to delete the flavour {{ flavourToDelete?.name}}?
@@ -28,7 +28,7 @@
 
     <div class="modal-footer">
         <button (click)="onFlavourDeleteModalClosed()" class="btn btn-outline">Cancel</button>
-        <button (click)="onConfirmFlavourDelete()" class="btn btn-warning-outline">Delete</button>
+        <button (click)="onConfirmFlavourDelete()" class="btn btn-danger-outline">Delete</button>
     </div>
 </clr-modal>
 
@@ -37,14 +37,14 @@
            [clrModalStaticBackdrop]="false"
            [clrModalPreventClose]="true"
            (clrModalAlternateClose)="onDevicePoolDeleteModalClosed()">
-    <h3 class="modal-title">Delete flavour</h3>
+    <h3 class="modal-title">Delete Device Pool</h3>
 
     <div class="modal-body">
         <div class="alert alert-danger" role="alert" style="margin-top:16px;">
             <div class="alert-items">
                 <div class="alert-item static">
                     <div class="alert-icon-wrapper">
-                        <clr-icon class="alert-icon" shape="info-alert"></clr-icon>
+                        <clr-icon class="alert-icon" shape="exclamation-circle"></clr-icon>
                     </div>
                     <span class="alert-text">
                     Are you sure you want to delete the device pool {{ devicePoolToDelete?.name}}?
@@ -56,7 +56,7 @@
 
     <div class="modal-footer">
         <button (click)="onDevicePoolDeleteModalClosed()" class="btn btn-outline">Cancel</button>
-        <button (click)="onConfirmDevicePoolDelete()" class="btn btn-warning-outline">Delete</button>
+        <button (click)="onConfirmDevicePoolDelete()" class="btn btn-danger-outline">Delete</button>
     </div>
 </clr-modal>
 
@@ -66,12 +66,12 @@
 
             <div class="flavours-header">
                 <h3 class="filters-box-title">Flavours</h3>
-                <button *ngIf="!loadingDevices && devicePools.length == 0" type="button" class="btn" (click)="onCreateDevicePool()">
+                <button *ngIf="!loadingDevices() && devicePools.length == 0" type="button" class="btn" (click)="onCreateDevicePool()">
                     Add Device Pool
                 </button>
             </div>
 
-            <clr-datagrid id="datagrid" [clrDgLoading]="loadingFlavours">
+            <clr-datagrid id="datagrid" [clrDgLoading]="loadingFlavours()">
                 <clr-dg-column>Id</clr-dg-column>
                 <clr-dg-column>Name</clr-dg-column>
                 <clr-dg-column>
@@ -112,14 +112,12 @@
                         <clr-button-group class="btn-sm">
                             <clr-button (click)="onUpdate(flavour)">Edit</clr-button>
                             <clr-button (click)="onCreate(flavour)">Clone</clr-button>
-                            <clr-button (click)="onDelete(flavour)" class="btn-warning-outline">Delete</clr-button>
+                            <clr-button (click)="onDelete(flavour)" class="btn-danger-outline">Delete</clr-button>
                         </clr-button-group>
                     </clr-dg-cell>
                 </clr-dg-row>
 
                 <clr-dg-footer>
-                    <clr-dg-column-toggle [hidden]="true">
-                    </clr-dg-column-toggle>
                     <button class="btn btn-sm" type="button" (click)="onCreate()">New</button>
                     <button class="btn btn-sm" type="button" (click)="onRefreshFlavours()"><clr-icon shape="refresh"></clr-icon></button>
                 </clr-dg-footer>
@@ -131,7 +129,7 @@
         <div class="admin-container--main">
             <h3>Device Pools</h3>
 
-            <clr-datagrid id="datagrid" [clrDgLoading]="loadingDevices">
+            <clr-datagrid id="datagrid" [clrDgLoading]="loadingDevices()">
                 <clr-dg-column>Id</clr-dg-column>
                 <clr-dg-column>Name</clr-dg-column>
                 <clr-dg-column>
@@ -156,14 +154,12 @@
                         <clr-button-group class="btn-sm">
                             <clr-button (click)="onUpdateDevicePool(devicePool)">Edit</clr-button>
                             <clr-button (click)="onCreateDevicePool(devicePool)">Clone</clr-button>
-                            <clr-button (click)="onDeleteDevicePool(devicePool)" class="btn-warning-outline">Delete</clr-button>
+                            <clr-button (click)="onDeleteDevicePool(devicePool)" class="btn-danger-outline">Delete</clr-button>
                         </clr-button-group>
                     </clr-dg-cell>
                 </clr-dg-row>
 
                 <clr-dg-footer>
-                    <clr-dg-column-toggle [hidden]="true">
-                    </clr-dg-column-toggle>
                     <button class="btn btn-sm" type="button" (click)="onCreateDevicePool()">New</button>
                     <button class="btn btn-sm" type="button" (click)="onRefreshDevices()"><clr-icon shape="refresh"></clr-icon></button>
                 </clr-dg-footer>

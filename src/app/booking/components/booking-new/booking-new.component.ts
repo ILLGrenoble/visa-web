@@ -1,9 +1,9 @@
-import {Component, OnInit} from '@angular/core';
+import { Component, model, OnInit, signal } from '@angular/core';
 import {
     AbstractControl, FormArray,
     FormBuilder,
     FormControl,
-    FormGroup,
+    FormGroup, FormsModule, ReactiveFormsModule,
     ValidationErrors,
     ValidatorFn,
     Validators
@@ -13,7 +13,7 @@ import {
     BookingRequestInput,
     BookingService,
     Flavour, FlavourAvailabilitiesFuture, FlavourAvailability,
-} from "../../../core";
+} from "@core";
 import {
     combineLatestWith,
     distinctUntilChanged,
@@ -23,10 +23,12 @@ import {
     take,
     takeUntil,
 } from "rxjs/operators";
-import {NotifierService} from "angular-notifier";
+import {ToastrService} from '@openng/ngx-toastr';
 import {ActivatedRoute, Router} from "@angular/router";
 import {BehaviorSubject, forkJoin, of, Subject} from "rxjs";
 import {Title} from "@angular/platform-browser";
+import { CommonModule, DatePipe } from '@angular/common';
+import { ClrFormsModule, ClrModalModule, ClrSpinnerModule } from '@clr/angular';
 
 const toDateString = (date: Date): string => {
     if (date == null) {
@@ -69,33 +71,28 @@ type BookingFlavourLimit = {
     selector: 'visa-booking-new',
     templateUrl: './booking-new.component.html',
     styleUrls: ['./booking-new.component.scss'],
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, ClrFormsModule, DatePipe, ClrModalModule, ClrSpinnerModule],
 })
 export class BookingNewComponent implements OnInit {
 
-    private _destroy$: Subject<boolean> = new Subject<boolean>();
-    private _form: FormGroup = new FormGroup({
-        uid: new FormControl(null),
-        startDate: new FormControl(null, Validators.required),
-        endDate: new FormControl(null, Validators.required),
-        flavourRequests: this._formBuilder.array([], [Validators.required, minLengthArray(1)]),
-        name: new FormControl(null, Validators.required),
-        comments: new FormControl(null, Validators.required),
-        requestValidation: new FormControl(null),
-    });
-    private _startDate: BehaviorSubject<Date> = new BehaviorSubject(null);
-    private _endDate: BehaviorSubject<Date> = new BehaviorSubject(null);
+    readonly showSubmitModal = model<boolean>(false);
+    readonly sendingRequest = signal<boolean>(false);
+    readonly requestErrors = signal<string[]>(null);
+    readonly originalName = signal<string>(null);
+
+    readonly bookingFlavourLimits = signal<BookingFlavourLimit[]>([]);
 
     private _bookingFlavourConfiguration: BookingFlavourConfiguration[];
     private _flavours: Flavour[];
     private _flavourAvailabilitiesFutures: FlavourAvailabilitiesFuture[];
-    private _bookingFlavourLimits: BookingFlavourLimit[] = [];
+
+    private _destroy$: Subject<boolean> = new Subject<boolean>();
+    private _form: FormGroup;
+    private _startDate: BehaviorSubject<Date> = new BehaviorSubject(null);
+    private _endDate: BehaviorSubject<Date> = new BehaviorSubject(null);
 
     private _minStartDate = toDateString(new Date(new Date().getTime() + 24 * 60 * 60 * 1000));
 
-    private _showSubmitModal = false;
-    private _sendingRequest = false;
-    private _requestErrors: string[] = null;
-    private _originalName: string;
 
     get form(): FormGroup {
         return this._form;
@@ -138,10 +135,6 @@ export class BookingNewComponent implements OnInit {
         this._endDate.next(value);
     }
 
-    get flavourLimits(): BookingFlavourLimit[] {
-        return this._bookingFlavourLimits;
-    }
-
     get datesValid(): boolean {
         return this.startDate != null && this.endDate != null && this.endDate.getTime() >= this.startDate.getTime();
     }
@@ -157,32 +150,21 @@ export class BookingNewComponent implements OnInit {
         return 0;
     }
 
-    get showSubmitModal(): boolean {
-        return this._showSubmitModal;
-    }
-
-    set showSubmitModal(value: boolean) {
-        this._showSubmitModal = value;
-    }
-
-    get sendingRequest(): boolean {
-        return this._sendingRequest;
-    }
-
-    get requestErrors(): string[] {
-        return this._requestErrors;
-    }
-
-    get originalName(): string {
-        return this._originalName;
-    }
-
     constructor(private _formBuilder: FormBuilder,
-                private _notifierService: NotifierService,
+                private _toastrService: ToastrService,
                 private _route: ActivatedRoute,
                 private _router: Router,
                 private _bookingService: BookingService,
                 private _titleService: Title) {
+        this._form = new FormGroup({
+            uid: new FormControl(null),
+            startDate: new FormControl(null, Validators.required),
+            endDate: new FormControl(null, Validators.required),
+            flavourRequests: this._formBuilder.array([], [Validators.required, minLengthArray(1)]),
+            name: new FormControl(null, Validators.required),
+            comments: new FormControl(null, Validators.required),
+            requestValidation: new FormControl(null),
+        });
     }
 
     ngOnInit(): void {
@@ -198,10 +180,10 @@ export class BookingNewComponent implements OnInit {
         }).subscribe(({bookingRequest, bookingFlavourConfigurations}) => {
             if (bookingRequest == null) {
                 this._titleService.setTitle(`New booking | VISA`);
-                this._originalName = null;
+                this.originalName.set(null);
             } else {
                 this._titleService.setTitle(`Modify booking | VISA`);
-                this._originalName = bookingRequest.name;
+                this.originalName.set(bookingRequest.name);
             }
             this._createForm(bookingRequest);
 
@@ -243,9 +225,9 @@ export class BookingNewComponent implements OnInit {
     }
 
     protected createOrUpdateBookingRequest(): void {
-        this._showSubmitModal = true;
-        this._sendingRequest = true;
-        this._requestErrors = null;
+        this.showSubmitModal.set(true);
+        this.sendingRequest.set(true);
+        this.requestErrors.set(null);
 
         const {uid, name, comments, flavourRequests, requestValidation} = this._form.value;
 
@@ -266,25 +248,25 @@ export class BookingNewComponent implements OnInit {
 
         this._bookingService.createOrUpdateBookingRequest(input).subscribe({
             next: ({data, errors}) => {
-                this._sendingRequest = false;
+                this.sendingRequest.set(false);
                 if (errors) {
-                    this._requestErrors = errors;
+                    this.requestErrors.set(errors);
                 } else {
-                    this._notifierService.notify('success', 'Instance reservation request submitted');
+                    this._toastrService.success('Instance reservation request submitted');
                     this._router.navigate(['bookings'], {replaceUrl: true});
 
                 }
             },
             error: error => {
-                this._sendingRequest = false;
-                this._requestErrors = [`Failed to send booking request: ${error.message}`];
+                this.sendingRequest.set(false);
+                this.requestErrors.set([`Failed to send booking request: ${error.message}`]);
             }
         })
 
     }
 
     protected closeSubmitModal(): void {
-        this._showSubmitModal = false;
+        this.showSubmitModal.set(false);
     }
 
     protected getCpuView(flavour: Flavour): string {
@@ -296,7 +278,7 @@ export class BookingNewComponent implements OnInit {
     }
 
     protected getMaxInstancesForFlavour(flavour: Flavour): number {
-        return this._bookingFlavourLimits.find(limit => limit.flavour.id === flavour.id)?.maxInstances;
+        return this.bookingFlavourLimits().find(limit => limit.flavour.id === flavour.id)?.maxInstances;
     }
 
     protected requestIsAutoAccepted(): boolean {
@@ -353,7 +335,7 @@ export class BookingNewComponent implements OnInit {
     }
 
     private _flavourQuantityValidator(flavour: Flavour, quantity: number): ValidationErrors | null {
-        const limits = this._bookingFlavourLimits.find(limit => limit.flavour.id === flavour.id);
+        const limits = this.bookingFlavourLimits().find(limit => limit.flavour.id === flavour.id);
         return quantity > limits?.maxInstances ? {limitExceeded: true} : null;
     }
 
@@ -432,7 +414,7 @@ export class BookingNewComponent implements OnInit {
     }
 
     private _updateFlavourLimits(): void {
-        this._bookingFlavourLimits = this._flavours.map(flavour => {
+        const bookingFlavourLimits = this._flavours.map(flavour => {
             const config = this._bookingFlavourConfiguration.find(config => config.flavour.id === flavour.id);
             const flavourAvailabilitiesFuture = this._flavourAvailabilitiesFutures.find(availabilities => availabilities.flavour.id === flavour.id);
             const availabilities = flavourAvailabilitiesFuture == null ? [] : flavourAvailabilitiesFuture.availabilities;
@@ -462,6 +444,7 @@ export class BookingNewComponent implements OnInit {
 
             return {flavour, maxInstances, maxReservationDays, available, message};
         });
+        this.bookingFlavourLimits.set(bookingFlavourLimits);
 
         this._revalidateForm(this._form);
     }

@@ -3,16 +3,16 @@
         <div class="admin-tabs">
             <div class="admin-tabs-body">
                 <a class="admin-tab" routerLink="/admin/compute/instances" routerLinkActive="admin-tab--selected">
-                    <clr-icon shape="display" class="is-solid"></clr-icon>
+                    <clr-icon shape="display" solid=true></clr-icon>
                     Instances
                     <visa-notification-badge [badgeTags]="['instance.errors']" [showCount]="true"></visa-notification-badge>
                 </a>
                 <a class="admin-tab" routerLink="/admin/compute/sessions" routerLinkActive="admin-tab--selected">
-                    <clr-icon shape="wrench" class="is-solid"></clr-icon>
+                    <clr-icon shape="wrench" solid=true></clr-icon>
                     Sessions
                 </a>
                 <a class="admin-tab" routerLink="/admin/compute/extension_requests" routerLinkActive="admin-tab--selected">
-                    <clr-icon shape="clock" class="is-solid"></clr-icon>
+                    <clr-icon shape="clock" solid=true></clr-icon>
                     Extension Requests
                     <visa-notification-badge [badgeTags]="['instance.extension.requests']" [showCount]="true" [backgroundColor]="'#ff9f43'"></visa-notification-badge>
                 </a>
